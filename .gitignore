@@ -7,3 +7,6 @@ artifacts/
 # Screenshots the samples save while they run
 python/*.png
 javascript/*.png
+# Screenshots, when a sample is run from the repo root
+/*.png
+.DS_Store

@@ -1,0 +1,36 @@
+# Your workspace and devices
+
+How the portal organises your work (Organization › App › Project) and which devices you can use (public and private).
+
+[← Back to README](../README.md)
+
+## Organization › App › Project
+
+- **Organization**: your company's space. Users and their roles belong to it (Admin Portal > **Users**).
+- **App**: belongs to one organization. Admin Portal > **Apps** shows each app's organization and number of projects.
+- **Project**: belongs to one app. Admin Portal > **Projects** shows each project's app and organization. Your Appium sessions run in a project: the hub URL on Appium Testing > Quick Start ends with `?projectId=`.
+- **Pick where you work:** the header at the top right shows `Organization › App › Project`. To change it, click your name at the top right and choose from the **Organization**, **App** and **Project** lists.
+
+<img src="images/workspace-header-selector.png" alt="The header shows Organization › App › Project; the profile menu changes it" width="800">
+
+**IDs the hub needs** (all three go in `mozark:options`). If you cannot see the Organizations, Apps or Projects pages, ask your organization admin.
+
+| ID | Why | Where to copy it |
+|---|---|---|
+| `orgId` | Limits the request to the devices your credential may use in your organization. | Admin Portal > Organizations > **Copy org id** |
+| `projectId` | Required with `orgId` at session start; device access is checked for that project, and the session belongs to it. | Admin Portal > Projects > **Copy project id**, or the Quick Start hub URL |
+| `appId` | Names the app you are testing. Required. | Admin Portal > Apps > **Copy app id** |
+
+## Public and private devices
+
+When a request names your `orgId`, the hub returns only devices you may use, each marked `pool: "public"` or `pool: "private"`.
+
+- **Public:** devices in Mozark's global pool. The portal describes it as "Globally accessible — available to all users".
+- **Private:** devices assigned to your organization, or to one of its projects.
+- **Auto-select** picks a free device from both pools.
+- **Private only:** there is no pool filter. Call `POST /devices/free`, keep the rows with `pool: "private"`, and send their device IDs (`uuid`) in `mozark:options.device.deviceIds` (see [Choosing a device](choosing-a-device.md)).
+- In the portal, Appium Testing > Quick Start > **Select Device** has **Public Devices** and **Private Devices** tabs; the private tab shows "No private devices available." when there are none.
+
+---
+
+[← Back to README](../README.md)

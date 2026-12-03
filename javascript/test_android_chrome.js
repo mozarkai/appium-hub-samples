@@ -159,7 +159,7 @@ async function startSession(cfg, pinDeviceIds) {
       const firstLine = safeFirstLine(error.message, 160);
       if (kind === "unauthorized") throw new Error(unauthorizedMessage(cfg));
       if (kind === "request") {
-        throw new Error(`Session request rejected: ${firstLine}. This is a request problem, not a device problem; see README section 8.`);
+        throw new Error(`Session request rejected: ${firstLine}. This is a request problem, not a device problem; see docs/errors-and-troubleshooting.md.`);
       }
       let backoffMs = BACKOFF_MS;
       if (kind === "auth_unavailable") {

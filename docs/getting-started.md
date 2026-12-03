@@ -1,0 +1,72 @@
+# Getting started
+
+This guide takes you from a new portal login to a passing first test in about 15 minutes.
+
+[← Back to README](../README.md)
+
+## What you get
+
+- **Real devices.** Mozark hosts real Android and iOS devices. You drive them with any Appium client.
+- **A hosted Appium server.** The hub *is* the Appium server: `https://appium-hub.mozark.ai/wd/hub`. You do not need to install or start Appium on your machine.
+- **Standard WebDriver.** The hub speaks the W3C WebDriver protocol. Capabilities use the `appium:` and `mozark:` prefixes.
+- **Results in the portal.** Every session appears in the portal at https://testinfra.mozark.ai, with video, screenshots and device logs.
+- **Ready-to-run samples:**
+
+| File | What it does |
+|---|---|
+| `python/mozark_client.py` | Helper used by the Python samples. Builds the capabilities (the hub picks the device; optional filters and pinning), lists free devices on request, uploads an app (`.apk` or `.ipa`, waiting for the iOS re-sign) and starts a session. It asks again only when the device is busy or could not start Appium. |
+| `python/test_android_chrome.py` | Chrome on Android. Opens a page and checks its title. |
+| `python/test_ios_safari.py` | Safari on iOS. Opens a page, checks the title and saves a screenshot. |
+| `python/test_native_app.py` | Uploads your `.apk` or `.ipa` and starts a session with it on Android or iOS (`appium:app = mzfile://<fileId>`). |
+| `python/examples/advanced_js_and_cookies.py` | Chrome on Android: runs a small and a large script (`python/assets/big-script.js`) with `execute_script`, reads the cookies, clears them and checks they are gone. |
+| `javascript/test_android_chrome.js` | The Android Chrome test, written with WebdriverIO. |
+
+Every sample ends its session with `quit()` in a `finally` block, so the device is always released.
+
+## Prerequisites
+
+- **Python 3.10 or later** for the `python/` samples, or **Node.js 22.23.4+, 24.22.1+ or 26.12.1+** for the `javascript/` samples.
+- **A Mozark portal login** with access to an organization, a project and an app.
+- **Network access** to `appium-hub.mozark.ai` and `api-testinfra.mozark.ai` (the Mozark file store, used only for app uploads) from the machine that runs your tests.
+
+## Run a first test
+
+Before you run, get a credential and your IDs ([Credentials and IDs](credentials.md)) and fill in `.env` ([Your values](credentials.md#your-values)).
+
+### Python
+
+```sh
+cd python
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+cp .env.example .env          # then fill in .env
+python test_android_chrome.py
+```
+
+The run ends with `PASS` and the session ID. Then try `python test_ios_safari.py`, or the scripts and cookies example: `python examples/advanced_js_and_cookies.py`.
+
+### JavaScript (WebdriverIO)
+
+```sh
+cd javascript
+npm install
+cp .env.example .env          # then fill in .env
+node test_android_chrome.js
+```
+
+## See your results
+
+- **In the portal:** **Appium Testing > Sessions**. Video, screenshots and logs appear after the session ends.
+- **Recording options.** The samples turn on these flags under `mozark:options.additionalCapabilities`:
+
+  ```json
+  "additionalCapabilities": {
+    "recordDeviceScreen": true,
+    "captureDeviceScreenShots": true,
+    "captureDeviceLogs": true
+  }
+  ```
+
+---
+
+[← Back to README](../README.md)

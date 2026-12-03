@@ -1,6 +1,6 @@
 """Helpers for the Mozark Appium hub: capabilities, session start, app upload.
 
-Every endpoint and capability used here is described in ../README.md.
+Every endpoint and capability used here is described in ../docs/ (start at ../README.md).
 The credential (API key, or token) is read from the environment and is never printed or logged.
 """
 
@@ -501,7 +501,7 @@ class MozarkClient:
         if kind == "request":
             raise SessionRequestRejectedError(
                 f"Session request rejected: {first_line}. "
-                "This is a request problem, not a device problem; see README section 8."
+                "This is a request problem, not a device problem; see docs/errors-and-troubleshooting.md."
             ) from error
         if kind == "auth_unavailable":
             logger.warning("The service is briefly unavailable (HTTP 503); retrying in %d s", self._AUTH_UNAVAILABLE_BACKOFF_SECONDS)
