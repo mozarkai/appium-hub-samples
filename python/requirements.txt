@@ -1,0 +1,4 @@
+Appium-Python-Client==6.7.0
+selenium==4.54.0
+python-dotenv==1.2.4
+requests==2.34.2
