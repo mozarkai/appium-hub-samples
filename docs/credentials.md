@@ -30,7 +30,7 @@ You need a **credential** (an API key, or a portal token for quick trials), your
 
 <img src="images/01-quick-start-hub-url-and-token.png" alt="The Quick Start page: the hub URL with your project ID, and the portal token" width="800">
 
-*The Quick Start page shows the project ID inside the hub URL. Copy only the value after `projectId=`; your Appium client's URL is `https://appium-hub.mozark.ai/wd/hub`.*
+*The Quick Start page shows the project ID inside the hub URL. Copy only the value after `projectId=`; your Appium client's URL is [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub).*
 
 > **Important:** copy only the ID. Do not paste the URL with `?projectId=` into your Appium client. See [The `?projectId` trap](capabilities.md#the-projectid-trap).
 
@@ -81,8 +81,8 @@ Copy `.env.example` to `.env` in the folder you will run (`python/` or `javascri
 | `MOZARK_ORG_ID` | Your organization ID (`orgId`): Admin Portal > Organizations > copy ([Your IDs](#your-ids)) |
 | `MOZARK_PROJECT_ID` | Your project ID (`projectId`): Admin Portal > Projects > copy, or the hub URL on Appium Testing > Quick Start ([Your IDs](#your-ids)) |
 | `MOZARK_APP_ID` | Your app ID (`appId`), required: Admin Portal > Apps > copy. This is the app (workspace) in the Mozark portal, not your Android package name or iOS bundle ID. |
-| `MOZARK_HUB_URL` | Optional. Default `https://appium-hub.mozark.ai` |
-| `MOZARK_FILES_URL` | Python only, optional. The Mozark file store, used only for app uploads. Default `https://api-testinfra.mozark.ai/files` |
+| `MOZARK_HUB_URL` | Optional. Default [https://appium-hub.mozark.ai](https://appium-hub.mozark.ai) |
+| `MOZARK_FILES_URL` | Python only, optional. The Mozark file store, used only for app uploads. Default [https://api-testinfra.mozark.ai/files](https://api-testinfra.mozark.ai/files) |
 | `MOZARK_APP_FILE` | Python only, `test_native_app.py`: the path to your `.apk` (Android) or `.ipa` (iOS) |
 | `MOZARK_DEVICE_BRAND`, `MOZARK_DEVICE_MODEL_NAME`, `MOZARK_DEVICE_OS_VERSION`, `MOZARK_DEVICE_IDS` | Optional device choice ([Choosing a device](choosing-a-device.md)). Both samples read them. |
 | `MOZARK_PIN_FREE_DEVICE` | JavaScript only, optional. 1 = list free devices and pin one ([Optional: list free devices and pin one](choosing-a-device.md#optional-list-free-devices-and-pin-one)) |

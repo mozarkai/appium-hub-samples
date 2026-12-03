@@ -1,6 +1,6 @@
 # Mozark Appium hub: samples and onboarding guide
 
-Run your Appium tests on real Android and iOS devices hosted by Mozark. The hub *is* the Appium server: `https://appium-hub.mozark.ai/wd/hub`. You do not need to install or start Appium on your machine. The hub speaks the W3C WebDriver protocol, capabilities use the `appium:` and `mozark:` prefixes, and every session appears in the portal at https://testinfra.mozark.ai, with video, screenshots and device logs. This repository holds ready-to-run Python and JavaScript samples and a guide that takes you from a new portal login to a passing first test in about 15 minutes.
+Run your Appium tests on real Android and iOS devices hosted by Mozark. The hub *is* the Appium server: [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub). You do not need to install or start Appium on your machine. The hub speaks the W3C WebDriver protocol, capabilities use the `appium:` and `mozark:` prefixes, and every session appears in the portal at https://testinfra.mozark.ai, with video, screenshots and device logs. This repository holds ready-to-run Python and JavaScript samples and a guide that takes you from a new portal login to a passing first test in about 15 minutes.
 
 ## Prerequisites
 

@@ -7,7 +7,7 @@ This guide takes you from a new portal login to a passing first test in about 15
 ## What you get
 
 - **Real devices.** Mozark hosts real Android and iOS devices. You drive them with any Appium client.
-- **A hosted Appium server.** The hub *is* the Appium server: `https://appium-hub.mozark.ai/wd/hub`. You do not need to install or start Appium on your machine.
+- **A hosted Appium server.** The hub *is* the Appium server: [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub). You do not need to install or start Appium on your machine.
 - **Standard WebDriver.** The hub speaks the W3C WebDriver protocol. Capabilities use the `appium:` and `mozark:` prefixes.
 - **Results in the portal.** Every session appears in the portal at https://testinfra.mozark.ai, with video, screenshots and device logs.
 - **Ready-to-run samples:**

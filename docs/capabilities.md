@@ -8,7 +8,7 @@ The rules for connecting any Appium client to the hub, and the exact JSON capabi
 
 To connect a client you already use, these are the rules the samples follow:
 
-- **Hub URL:** `https://appium-hub.mozark.ai/wd/hub`.
+- **Hub URL:** [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub).
 - **Project ID:** send it as a query parameter on the new-session request only: `POST https://appium-hub.mozark.ai/wd/hub/session?projectId=<your-project-id>`.
 - **Credential:** an API key as `username` + `apiKey` in `mozark:options`, or a portal token as the `mozark:secret` capability.
 - **Organization scope:** `orgId`, `projectId` and `appId` inside `mozark:options`. See [Organization scope](#organization-scope).
