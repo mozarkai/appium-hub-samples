@@ -7,8 +7,6 @@ Start with ../test_android_chrome.py. This one turns on more session options
   while the session runs (the address is printed).
 After `quit()` it waits for the uploads and lists the files.
 
-Needs MOZARK_TOKEN in .env: the file list uses the portal token.
-
 Run from the python/ folder: python examples/session_options_and_assets.py
 """
 
@@ -41,16 +39,13 @@ SESSION_OPTIONS = {
 
 
 def live_view_url(serial: str, width: int, height: int) -> str:
-    """The page that shows the device and takes taps. Open it where you are signed in to the portal."""
+    """The live interact page: shows the device and takes taps. Open it where you are signed in to the portal."""
     query = urlencode({"platform": PLATFORM, "width": width, "height": height})
     return f"{LIVE_VIEW_URL}/{quote(serial, safe='')}?{query}"
 
 
 def main() -> None:
     client = MozarkClient()
-    # Fail before the session starts if the token for the file list is missing.
-    client.settings.assets_headers
-
     # Pick a free device first: the live view address needs its `serial`.
     row = client.free_devices(PLATFORM)[0]
     logger.info("Using %s %s", row.get("brand"), row.get("modelName"))

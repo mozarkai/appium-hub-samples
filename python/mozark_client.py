@@ -91,7 +91,7 @@ class MozarkSettings:
 
     @property
     def auth_headers(self) -> Dict[str, str]:
-        """Credential headers for the hub's /devices routes: the API key pair, else the token."""
+        """Credential headers for the hub's /devices and /assets routes: the API key pair, else the token."""
         if self.uses_api_key:
             return {"X-Username": str(self.username), "X-Api-Key": str(self.api_key)}
         return {"Authorization": f"Bearer {self.token}"}
@@ -106,16 +106,6 @@ class MozarkSettings:
             raise MozarkConfigError(
                 "App upload uses the portal token. Set MOZARK_TOKEN "
                 "(Appium Testing > Quick Start > Authentication); the file store does not accept the API key."
-            )
-        return {"Authorization": f"Bearer {self.token}"}
-
-    @property
-    def assets_headers(self) -> Dict[str, str]:
-        """Credential headers for the hub's /assets routes: the Bearer token."""
-        if not self.token:
-            raise MozarkConfigError(
-                "Listing a session's files uses the portal token. Set MOZARK_TOKEN "
-                "(Appium Testing > Quick Start > Authentication)."
             )
         return {"Authorization": f"Bearer {self.token}"}
 
@@ -496,16 +486,16 @@ class MozarkClient:
         `kind` is "outputs" (logs, recordings, performance samples, network logs) or
         "screenshots". Each entry has `fileName`, `url` (a download link) and `size`.
         Files are uploaded after the session ends, so a list made right after `quit()`
-        can be empty or partial: see `wait_for_assets`. Uses the portal token.
+        can be empty or partial: see `wait_for_assets`. Same credential as the device list.
         """
         if kind not in self._ASSET_KINDS:
             raise ValueError(f"kind must be one of {sorted(self._ASSET_KINDS)}, not {kind!r}")
         response = requests.get(
             f"{self.settings.hub_url}/assets/{session_id}/{kind}",
-            headers=self.settings.assets_headers,
+            headers=self.settings.auth_headers,
             timeout=self._REQUEST_TIMEOUT_SECONDS,
         )
-        self._raise_for_status(response, f"list session {kind}")
+        self._raise_for_status(response, f"list session {kind}", api_key=self.settings.uses_api_key)
         files = (self._json_body(response).get("data") or {}).get("files") or []
         return [item for item in files if isinstance(item, dict)]
 

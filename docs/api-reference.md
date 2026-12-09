@@ -16,7 +16,7 @@ Every hub and file-store call the samples use, and the credential each one takes
 | `POST https://api-testinfra.mozark.ai/files/` | Upload an app (`.apk` or `.ipa`). Multipart form with `projectId`, then `file` (the app). The response contains `fileId`. Use it as `appium:app = mzfile://<fileId>` ([Upload your app](apps-and-uploads.md)). |
 | `GET https://api-testinfra.mozark.ai/files/<fileId>` | One file's record: name, size, and `meta.action` (`resign`, `resigning`, `resigned` or `resign failed - <reason>`) for an `.ipa`. |
 
-Credentials: the hub calls (`/devices`, `/devices/free`) take the headers `X-Username` + `X-Api-Key` or `Authorization: Bearer <your-token>`. The session start carries the credential in the capabilities (`mozark:options.username` + `apiKey`, or `mozark:secret`). The `/assets` calls take the portal token as `Authorization: Bearer <your-token>`. The file store calls (`api-testinfra.mozark.ai/files`) take the portal token only, as `Authorization: Bearer <your-token>`; they refuse the API key headers with HTTP 401.
+Credentials: the hub calls (`/devices`, `/devices/free`, `/assets`) take the headers `X-Username` + `X-Api-Key` or `Authorization: Bearer <your-token>`. The session start carries the credential in the capabilities (`mozark:options.username` + `apiKey`, or `mozark:secret`). The file store calls (`api-testinfra.mozark.ai/files`) take the portal token only, as `Authorization: Bearer <your-token>`; they refuse the API key headers with HTTP 401.
 
 ---
 

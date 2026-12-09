@@ -71,7 +71,7 @@ What each sample does: [Getting started](docs/getting-started.md#what-you-get). 
 | [Choosing a device](docs/choosing-a-device.md) | Let the hub pick, pin a free device, restrict the pick to a set |
 | [Capabilities and your own Appium client](docs/capabilities.md) | Connecting your own client, the `?projectId` trap, organization scope, JSON capabilities |
 | [Apps and uploads](docs/apps-and-uploads.md) | Upload in the portal, iOS re-signing, `fileId`, managing files, upload through the API |
-| [Session options](docs/session-options.md) | Recording, logs, live view, webcam, performance capture, network logs; files after the session |
+| [Session options](docs/session-options.md) | Recording, logs, live view and live interact, webcam, TVs, performance capture, network logs; files after the session |
 | [Session limits](docs/sessions-and-limits.md) | Idle limit, `appium:newCommandTimeout`, after a session |
 | [Errors and troubleshooting](docs/errors-and-troubleshooting.md) | Session-start errors and what to do; common symptoms |
 | [Common questions](docs/faq.md) | Listing devices, parallel runs, reusing a session |
