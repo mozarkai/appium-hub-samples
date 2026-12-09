@@ -227,7 +227,7 @@ class MozarkClient:
         Not needed to start a session: by default the hub picks a free device itself.
         Use this to see what is free or to pin one (`start_session(pin_device_ids=...)`).
         `filters` are hub device filters: brand, modelName, modelNumber, osVersion,
-        city, country, network. Each row has `uuid`, `serial`, `brand`, `modelName`,
+        city, country, network. Each row has `uuid` (the device ID), `brand`, `modelName`,
         `osVersion`, `platform`, `deviceParameters` and `pool` ("public" or "private").
         Rows whose `deviceParameters.deviceStatus` is not "free" are left out.
         Raises NoFreeDeviceError when nothing is left.
@@ -256,7 +256,7 @@ class MozarkClient:
 
     @staticmethod
     def device_id(row: Dict[str, Any]) -> str:
-        """The device's ID: the row's `uuid`. Pin with it (`appium:udid`) or list it in `deviceIds`."""
+        """The device ID: the row's `uuid`. Send it in `mozark:options.device.deviceIds`."""
         return str(row["uuid"])
 
     # ---- capabilities --------------------------------------------------
@@ -267,7 +267,7 @@ class MozarkClient:
         *,
         device_filters: Optional[Dict[str, Any]] = None,
         device_ids: Optional[List[str]] = None,
-        udid: Optional[str] = None,
+        pin_device_id: Optional[str] = None,
         browser: Optional[str] = None,
         app_file_id: Optional[str] = None,
         artifacts: bool = True,
@@ -280,7 +280,7 @@ class MozarkClient:
           {"brand": "Samsung", "modelName": "Galaxy S21", "osVersion": "13"}.
           Without it, the MOZARK_DEVICE_* values from the environment are used.
         - `device_ids`: pick only among devices with these IDs.
-        - `udid`: pin exactly the device with this ID (`appium:udid`).
+        - `pin_device_id`: use exactly this device (`deviceIds` with this one ID).
         - `session_options`: more `mozark:options.additionalCapabilities` flags, such as
           {"captureAppProfile": True} (docs/session-options.md). They are added to the
           three recording flags `artifacts` turns on; a False value turns one of those off.
@@ -289,7 +289,9 @@ class MozarkClient:
         filters = self.settings.device_filters if device_filters is None else device_filters
         ids = self.settings.device_ids if device_ids is None else device_ids
         device: Dict[str, Any] = {"platform": platform, **filters}
-        if ids:
+        if pin_device_id:
+            device["deviceIds"] = [pin_device_id]
+        elif ids:
             device["deviceIds"] = list(ids)
         caps: Dict[str, Any] = {
             "platformName": "iOS" if is_ios else "Android",
@@ -305,8 +307,6 @@ class MozarkClient:
                 "device": device,
             },
         }
-        if udid:
-            caps["appium:udid"] = udid
         additional: Dict[str, bool] = {}
         if artifacts:
             additional.update(
@@ -449,13 +449,13 @@ class MozarkClient:
 
         targets: List[Optional[str]] = list(pin_device_ids or [])[:max_attempts] or [None] * max_attempts
         last_error: Optional[Exception] = None
-        for attempt, udid in enumerate(targets, start=1):
-            logger.info("Attempt %d/%d (%s)", attempt, len(targets), udid or "hub picks a device")
+        for attempt, pin_device_id in enumerate(targets, start=1):
+            logger.info("Attempt %d/%d (%s)", attempt, len(targets), pin_device_id or "hub picks a device")
             caps = self.build_capabilities(
                 platform,
                 device_filters=device_filters,
                 device_ids=device_ids,
-                udid=udid,
+                pin_device_id=pin_device_id,
                 browser=browser,
                 app_file_id=app_file_id,
                 session_options=session_options,

@@ -38,15 +38,15 @@ SESSION_OPTIONS = {
 }
 
 
-def live_view_url(serial: str, width: int, height: int) -> str:
+def live_view_url(device_id: str, width: int, height: int) -> str:
     """The live interact page: shows the device and takes taps. Open it where you are signed in to the portal."""
     query = urlencode({"platform": PLATFORM, "width": width, "height": height})
-    return f"{LIVE_VIEW_URL}/{quote(serial, safe='')}?{query}"
+    return f"{LIVE_VIEW_URL}/{quote(device_id, safe='')}?{query}"
 
 
 def main() -> None:
     client = MozarkClient()
-    # Pick a free device first: the live view address needs its `serial`.
+    # Pick a free device first: the live view address needs its device ID.
     row = client.free_devices(PLATFORM)[0]
     logger.info("Using %s %s", row.get("brand"), row.get("modelName"))
 
@@ -63,7 +63,7 @@ def main() -> None:
         driver.get(TARGET_URL)
 
         size = driver.get_window_size()
-        logger.info("Live view: %s", live_view_url(str(row["serial"]), size["width"], size["height"]))
+        logger.info("Live view: %s", live_view_url(client.device_id(row), size["width"], size["height"]))
 
         deadline = time.monotonic() + WATCH_SECONDS
         while time.monotonic() < deadline:

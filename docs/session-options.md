@@ -115,7 +115,7 @@ File names start with the device ID and the time the capture started: `<device-i
 | Live interact | `https://interact.mozark.ai/embed/live-device/<device-id>?platform=<android-or-ios>&width=<screen-width>&height=<screen-height>` | `streamDeviceVideo` and `liveInteractions` |
 | Live device log | `https://interact.mozark.ai/embed/device-logs/<device-id>?platform=<android-or-ios>` | `streamDeviceLogs` |
 
-- **`<device-id>`** is the `serial` of the device's row in the device list ([Choosing a device](choosing-a-device.md)).
+- **`<device-id>`** is the device ID from the device list ([Choosing a device](choosing-a-device.md)).
 - **`platform`** is `android` when you leave it out.
 - **`width` and `height`** are the device's screen size in pixels. Without them live interact assumes 1080 x 2400.
 - **The pages only show.** They start nothing: the session must be running with the option turned on. Until the stream is there the page says it is connecting.
@@ -192,7 +192,7 @@ It works **only on devices that Mozark operations have set up for network captur
 
 Some devices have a webcam pointed at their screen. The webcam options work **only on a device that has a webcam configured**:
 
-- **You pin a device** (`appium:udid`) that has no webcam: the session start is refused with a 400 `invalid argument` that names the option.
+- **You name one device** that has no webcam: the session start is refused with a 400 `invalid argument` that names the option.
 - **The hub picks the device:** it only picks among devices that have a webcam, so you can get "no device" when none of them is free.
 - Ask Mozark support which of your devices have a webcam.
 

@@ -87,11 +87,11 @@ async function listFreeAndroidDevices(cfg) {
     throw new Error(`list free devices failed: HTTP ${response.status}`);
   }
   const body = await response.json();
-  // Each row has uuid, serial, brand, modelName, osVersion, deviceParameters and pool ("public" | "private").
+  // Each row has uuid (the device ID), brand, modelName, osVersion, deviceParameters and pool ("public" | "private").
   return (body.devices ?? []).filter((row) => row.deviceParameters?.deviceStatus === "free");
 }
 
-// A device's ID is the row's uuid. Pin with it (appium:udid) or list it in deviceIds.
+// The device ID is the row's uuid. Send it in mozark:options.device.deviceIds.
 const deviceId = (row) => row.uuid;
 
 // Sorts a failed start. Only busy, offline, auth_unavailable and device are retried.
@@ -112,10 +112,12 @@ async function startSession(cfg, pinDeviceIds) {
   // With pinDeviceIds: one try per listed device, in order.
   const targets = pinDeviceIds.length ? pinDeviceIds.slice(0, MAX_ATTEMPTS) : Array(MAX_ATTEMPTS).fill(undefined);
   let lastError;
-  for (const [index, udid] of targets.entries()) {
-    console.log(`Attempt ${index + 1}/${targets.length} (${udid ?? "hub picks a device"})`);
+  for (const [index, pinDeviceId] of targets.entries()) {
+    console.log(`Attempt ${index + 1}/${targets.length} (${pinDeviceId ?? "hub picks a device"})`);
     const device = { platform: "android", ...cfg.deviceFilters };
-    if (cfg.deviceIds.length) device.deviceIds = cfg.deviceIds;
+    // One device ID in deviceIds means exactly that device.
+    if (pinDeviceId) device.deviceIds = [pinDeviceId];
+    else if (cfg.deviceIds.length) device.deviceIds = cfg.deviceIds;
     try {
       const driver = await remote({
         protocol: hub.protocol.replace(":", ""),
@@ -133,7 +135,6 @@ async function startSession(cfg, pinDeviceIds) {
           "appium:automationName": "UiAutomator2",
           "appium:chromedriverAutodownload": true,
           "appium:newCommandTimeout": NEW_COMMAND_TIMEOUT_SECONDS,
-          ...(udid ? { "appium:udid": udid } : {}),
           browserName: "Chrome",
           // API key: username + apiKey inside mozark:options. Token: mozark:secret.
           ...(cfg.username && cfg.apiKey ? {} : { "mozark:secret": cfg.token }),

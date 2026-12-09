@@ -41,9 +41,15 @@ X-Api-Key: <your-api-key>      (or: Authorization: Bearer <your-token>)
 { "orgId": "<your-org-id>", "projectId": "<your-project-id>", "appId": "<your-app-id>", "platform": "android" }
 ```
 
-The answer is `{ "count": N, "devices": [...] }`. Each row has `uuid`, `serial`, `brand`, `modelName`, `modelNumber`, `osVersion`, `platform`, `deviceParameters` (`city`, `country`, `network`, `deviceStatus`) and `pool` (`public` or `private`). A row whose `deviceStatus` is not `free` is not available: skip it. `POST /devices` takes the same body and lists every device of your organization with its status.
+The answer is `{ "count": N, "devices": [...] }`. Each row has `uuid` (the **device ID**), `brand`, `modelName`, `modelNumber`, `osVersion`, `platform`, `deviceParameters` (`city`, `country`, `network`, `deviceStatus`) and `pool` (`public` or `private`). A row whose `deviceStatus` is not `free` is not available: skip it. `POST /devices` takes the same body and lists every device of your organization with its status.
 
-A device's ID is the `uuid` from the device list. Use it to pin a device (`appium:udid`) or to limit the pick (`mozark:options.device.deviceIds`). In Python:
+The **device ID** is the row's `uuid`. It is the only ID you need: send it in `mozark:options.device.deviceIds`. One ID in the list means exactly that device:
+
+```json
+"device": { "deviceIds": ["<device-id>"] }
+```
+
+In Python:
 
 ```python
 rows = client.free_devices("android", brand="<brand>")

@@ -38,7 +38,7 @@ The hub limits each request to your organization's devices. With an `orgId`, onl
   ```
 
 - **`orgId` anywhere else** (in `firstMatch`, in the query string, or in nested options other than `mozark:options`) is rejected with a 400 that says where it was found.
-- **Pinning a device outside your organization's devices:** `appium:udid` returns 403, "is not accessible in the given orgId/projectId".
+- **Naming a device outside your organization's devices** returns 403, "is not accessible in the given orgId/projectId".
 
 Example capabilities for Chrome on Android (the hub picks the device). With a portal token instead of an API key, drop `username` and `apiKey` and add `"mozark:secret": "<your-token>"` at the top level:
 

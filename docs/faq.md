@@ -8,10 +8,10 @@ Short answers to the questions new users ask most.
 No. Send the platform and your organization scope and the hub picks a free device ([Default: let the hub pick](choosing-a-device.md#default-let-the-hub-pick)).
 
 **How do I pick a model without knowing its ID?**
-Use the filters in `mozark:options.device` (`brand`, `modelName`, `osVersion`, ...). To pin an exact device, call `POST /devices/free`, copy the row's `uuid` and send it as `appium:udid`.
+Use the filters in `mozark:options.device` (`brand`, `modelName`, `osVersion`, ...). To use an exact device, call `POST /devices/free`, copy its device ID and send it in `mozark:options.device.deviceIds` ([Choosing a device](choosing-a-device.md)).
 
 **How do I run tests in parallel?**
-Pin each worker to a different device: fetch the free devices before the run and give each worker one device ID (`uuid`) as `appium:udid`.
+Pin each worker to a different device: fetch the free devices before the run and give each worker one device ID in `mozark:options.device.deviceIds`.
 
 **Can I use one session for several test cases?**
 Yes, as long as you have not called `quit()` and the session is not idle for longer than your idle limit ([Idle limit](sessions-and-limits.md#idle-limit)).
