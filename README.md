@@ -34,7 +34,7 @@ Run your Appium tests on real Android and iOS devices hosted by Mozark. The hub 
    ```
 
    The run ends with `PASS` and the session ID.
-6. **See your results** in the portal under **Automation > Appium Testing > View Sessions**. Screenshots are uploaded while the session runs, the video and logs after it ends ([See your results](docs/getting-started.md#see-your-results)). To capture more (performance samples, live view, webcam, network logs), see [Session options](docs/session-options.md).
+6. **See your results** in the portal under **Automation > Appium Testing > View Sessions**. Screenshots are uploaded while the session runs, the video and logs after it ends ([See your results](docs/getting-started.md#see-your-results)). To capture more (performance samples, webcam, network logs), see [Session options](docs/session-options.md).
 
 ## Repo layout
 
@@ -71,7 +71,7 @@ What each sample does: [Getting started](docs/getting-started.md#what-you-get). 
 | [Choosing a device](docs/choosing-a-device.md) | Let the hub pick, pin a free device, restrict the pick to a set |
 | [Capabilities and your own Appium client](docs/capabilities.md) | Connecting your own client, the `?projectId` trap, organization scope, JSON capabilities |
 | [Apps and uploads](docs/apps-and-uploads.md) | Upload in the portal, iOS re-signing, `fileId`, managing files, upload through the API |
-| [Session options](docs/session-options.md) | Recording, logs, live view and live interact, webcam, TVs, performance capture, network logs; files after the session |
+| [Session options](docs/session-options.md) | Recording, logs, webcam, TVs, performance capture, network logs; files after the session |
 | [Session limits](docs/sessions-and-limits.md) | Idle limit, `appium:newCommandTimeout`, after a session |
 | [Errors and troubleshooting](docs/errors-and-troubleshooting.md) | Session-start errors and what to do; common symptoms |
 | [Common questions](docs/faq.md) | Listing devices, parallel runs, reusing a session |
@@ -80,19 +80,6 @@ What each sample does: [Getting started](docs/getting-started.md#what-you-get). 
 | [API reference](docs/api-reference.md) | Every hub and file-store call and its credential |
 
 Sample quick starts: [python/README.md](python/README.md), [javascript/README.md](javascript/README.md).
-
-## Versions
-
-This guide was checked on 9 December 2026 against the source code of these versions:
-
-| Service | Version |
-|---|---|
-| Appium hub (`appium-hub.mozark.ai`) | 3.22.2 |
-| Device controller | 4.0.0.beta58 |
-| Live view pages (`interact.mozark.ai`) | 3.3.37 |
-| Portal (`testinfra.mozark.ai`) | 1.2.4 |
-| Platform backend | 2.12.0 |
-| File store | 2.6.0 |
 
 ## Support
 

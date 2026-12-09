@@ -1,4 +1,4 @@
-# Session options: recording, logs, live view, webcam and performance
+# Session options: recording, logs, webcam and performance
 
 What a session can record, stream and measure, how to turn each option on, and where the files are afterwards.
 
@@ -23,7 +23,7 @@ Every option is a boolean under `mozark:options.additionalCapabilities`. All are
 }
 ```
 
-In Python, `MozarkClient.start_session(..., session_options={"captureAppProfile": True})` adds options to the three the samples always send. `python/examples/session_options_and_assets.py` runs a session with performance capture and live view, then lists its files.
+In Python, `MozarkClient.start_session(..., session_options={"captureAppProfile": True})` adds options to the three the samples always send. `python/examples/session_options_and_assets.py` runs a session with performance capture, then lists its files.
 
 ## Supported options
 
@@ -34,9 +34,6 @@ In Python, `MozarkClient.start_session(..., session_options={"captureAppProfile"
 | `recordDeviceScreen` | Records the device screen for the whole session. | One video, `..._device_video.mp4` |
 | `captureDeviceScreenShots` | Takes a screenshot every 5 seconds. | Screenshots named `.jpg` (on Android, and on iOS below 17, the image inside is a PNG) |
 | `captureDeviceLogs` | Captures the device log: `logcat` on Android, the system log on iOS. | One text file, `..._device_log.txt` |
-| `streamDeviceLogs` | Streams the device log while the session runs. | Live, see [Live view](#live-view) |
-| `streamDeviceVideo` | Streams the device screen while the session runs. | Live, see [Live view](#live-view) |
-| `liveInteractions` | Lets a person tap, swipe and type on the device while the session runs. | Live, see [Live view](#live-view) |
 | `captureAppProfile` | Samples device performance. | Raw sample files, see [Performance capture](#performance-capture) |
 | `captureNetworkLogs` | Captures the device's HTTP traffic. Only on devices set up for it. | One `..._network_log.har`, see [Network logs](#network-logs) |
 
@@ -67,7 +64,7 @@ The hub also runs Appium sessions on LG webOS and Samsung Tizen TVs. Ask for one
 | LG webOS | `webos` | `LGTV` | `webOS` |
 | Samsung Tizen | `tizen` | `TizenTV` | `TizenTV` |
 
-- **Phone options do nothing on a TV.** Screen recording, screenshots, device logs, network logs, performance capture, device video and live interactions are skipped for a TV session. The session still starts.
+- **Phone options do nothing on a TV.** Screen recording, screenshots, device logs, network logs and performance capture are skipped for a TV session. The session still starts.
 - **A TV is seen through its webcam.** Use the webcam options above, on a TV that has a webcam.
 
 ## Files arrive after the session
@@ -110,34 +107,6 @@ for item in answer.json()["data"]["files"]:
 In Python, `MozarkClient.list_assets(session_id)` makes this call and `MozarkClient.wait_for_assets(session_id)` repeats it until files are listed.
 
 File names start with the ID of the device (or of the webcam) that produced the file, followed by a time. Times in file names are the local time of the Mozark host the device is attached to.
-
-## Live view
-
-`streamDeviceVideo`, `streamDeviceLogs` and `liveInteractions` have no file. You watch them in the browser while the session runs. There are two views of the screen, **live view** (watch only) and **live interact** (watch and touch), and one of the log:
-
-| View | Address | Turn on |
-|---|---|---|
-| Live view | `https://interact.mozark.ai/embed/live-video/<device-id>` | `streamDeviceVideo` |
-| Live interact | `https://interact.mozark.ai/embed/live-device/<device-id>?platform=<android-or-ios>&width=<screen-width>&height=<screen-height>` | `streamDeviceVideo` and `liveInteractions` |
-| Live device log | `https://interact.mozark.ai/embed/device-logs/<device-id>?platform=<android-or-ios>` | `streamDeviceLogs` |
-
-- **`<device-id>`** is the device ID from the device list ([Choosing a device](choosing-a-device.md)).
-- **`platform`** is `android` when you leave it out.
-- **`width` and `height`** are the device's screen size in pixels. Without them live interact assumes 1080 x 2400.
-- **The pages only show.** They start nothing: the session must be running with the option turned on. Until the stream is there the page says it is connecting.
-
-### Embedding a view in your own tool
-
-Each address can be the `src` of an `<iframe>`:
-
-```html
-<iframe
-  src="https://interact.mozark.ai/embed/live-video/<device-id>"
-  width="360" height="800"></iframe>
-```
-
-- **Sign-in:** the page needs a Mozark sign-in of its own. A viewer who is not signed in is sent to the Mozark login page (`auth.mozark.ai`). Being signed in to the portal at testinfra.mozark.ai is not enough: the two do not share a sign-in.
-- **Signing viewers in from your own tool** (so they never see the login page) needs a token made for these pages. Contact Mozark support to set this up.
 
 ## Performance capture
 

@@ -19,9 +19,6 @@ Yes, as long as you have not called `quit()` and the session is not idle for lon
 **Can I measure performance?**
 Yes. Send `captureAppProfile: true` and read the sample files after the session ([Performance capture](session-options.md#performance-capture)).
 
-**Can I watch the device while my test runs?**
-Yes, with `streamDeviceVideo` (and `liveInteractions` to touch it) and the live view and live interact pages ([Live view](session-options.md#live-view)).
-
 **Why are my session's files not there yet?**
 They are uploaded after the session ends. Ask again a little later ([Files arrive after the session](session-options.md#files-arrive-after-the-session)).
 

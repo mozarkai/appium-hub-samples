@@ -9,7 +9,7 @@ cp .env.example .env          # then fill in .env (see ../docs/credentials.md#yo
 python test_android_chrome.py                # Chrome on Android
 python test_ios_safari.py                    # Safari on iOS
 python examples/advanced_js_and_cookies.py   # scripts and cookies, Chrome on Android
-python examples/session_options_and_assets.py # performance capture, live view, file list
+python examples/session_options_and_assets.py # performance capture, file list
 python test_native_app.py                    # your .apk or .ipa: set MOZARK_APP_FILE and MOZARK_TOKEN
 ```
 

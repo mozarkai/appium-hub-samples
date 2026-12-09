@@ -1,10 +1,8 @@
-"""Example, Android Chrome: performance capture and live view, then list the session's files.
+"""Example, Android Chrome: performance capture, then list the session's files.
 
 Start with ../test_android_chrome.py. This one turns on more session options
 (../../docs/session-options.md):
-- `captureAppProfile`: device and app performance samples, uploaded after the session;
-- `streamDeviceVideo` + `liveInteractions`: watch and touch the device in the browser
-  while the session runs (the address is printed).
+- `captureAppProfile`: device and app performance samples, uploaded after the session.
 After `quit()` it waits for the uploads and lists the files.
 
 Run from the python/ folder: python examples/session_options_and_assets.py
@@ -14,7 +12,6 @@ import logging
 import sys
 import time
 from pathlib import Path
-from urllib.parse import quote, urlencode
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -25,45 +22,28 @@ logger = logging.getLogger("session_options_and_assets")
 
 PLATFORM = "android"
 TARGET_URL = "https://www.wikipedia.org/"
-LIVE_VIEW_URL = "https://interact.mozark.ai/embed/live-device"
-# Time to open the live view and to collect some performance samples (one every 2 s).
+# Time to collect some performance samples (one every 2 to 4 s).
 WATCH_SECONDS = 60
 # Send a command more often than the idle limit while waiting.
 KEEP_ALIVE_SECONDS = 10
 
 SESSION_OPTIONS = {
     "captureAppProfile": True,
-    "streamDeviceVideo": True,
-    "liveInteractions": True,
 }
-
-
-def live_view_url(device_id: str, width: int, height: int) -> str:
-    """The live interact page: shows the device and takes taps. Open it where you are signed in to the portal."""
-    query = urlencode({"platform": PLATFORM, "width": width, "height": height})
-    return f"{LIVE_VIEW_URL}/{quote(device_id, safe='')}?{query}"
 
 
 def main() -> None:
     client = MozarkClient()
-    # Pick a free device first: the live view address needs its device ID.
-    row = client.free_devices(PLATFORM)[0]
-    logger.info("Using %s %s", row.get("brand"), row.get("modelName"))
-
     driver = None
     session_id = None
     try:
         driver = client.start_session(
             PLATFORM,
             browser="Chrome",
-            pin_device_ids=[client.device_id(row)],
             session_options=SESSION_OPTIONS,
         )
         session_id = driver.session_id
         driver.get(TARGET_URL)
-
-        size = driver.get_window_size()
-        logger.info("Live view: %s", live_view_url(client.device_id(row), size["width"], size["height"]))
 
         deadline = time.monotonic() + WATCH_SECONDS
         while time.monotonic() < deadline:

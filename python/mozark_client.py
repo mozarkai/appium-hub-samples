@@ -438,7 +438,7 @@ class MozarkClient:
         - default: send `platform` + scope; each try lets the hub pick again.
         - `device_filters` / `device_ids`: narrow the hub's pick (default: the environment).
         - `pin_device_ids`: try exactly these devices, in order (one per attempt).
-        - `session_options`: more recording, live view or performance flags
+        - `session_options`: more recording, webcam or performance flags
           (docs/session-options.md), such as {"captureAppProfile": True}.
         Returns the driver. Read the chosen device with `describe_device(driver)`.
         """
