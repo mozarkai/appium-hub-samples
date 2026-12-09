@@ -57,7 +57,7 @@ node test_android_chrome.js
 
 ## See your results
 
-- **In the portal:** **Appium Testing > Sessions**. Video, screenshots and logs are uploaded after the session ends, so allow some time before they appear.
+- **In the portal:** **Automation > Appium Testing > View Sessions**. Screenshots are uploaded while the session runs; the video and the logs are uploaded after it ends, so allow some time before they appear.
 - **Recording options.** The samples turn on these flags under `mozark:options.additionalCapabilities`:
 
   ```json

@@ -10,11 +10,12 @@ The hub's answer to a session start has an HTTP status and a message. Appium cli
 
 | Status | Message contains | Meaning | What to do |
 |---|---|---|---|
-| **400** | `Invalid ... scope: ...` | `orgId` or `projectId` is missing, blank or not valid, or `orgId` is somewhere other than `mozark:options` (or the `/devices` request body). | Fix the request. Do not retry. |
-| **400** | `Invalid request! deviceId or secret is missing or is invalid!` | The credential is missing, or `?projectId=` is in the hub URL. | See [The `?projectId` trap](capabilities.md#the-projectid-trap). Do not retry. |
+| **400** | `Invalid ... scope: ...` | `orgId` is blank or not valid, `projectId` is missing or blank, `appId` is blank, or `orgId` is somewhere other than `mozark:options` (or the `/devices` request body). | Fix the request. Do not retry. |
+| **400** | `Invalid request! deviceId or secret is missing or is invalid!` | `?projectId=` is in the hub URL. | See [The `?projectId` trap](capabilities.md#the-projectid-trap). Do not retry. |
 | **401** | Python (Appium-Python-Client) shows `Authorization Required`; WebdriverIO shows `Unauthorised!` | **Portal token:** expired or malformed. **API key:** wrong, revoked or expired. | Token: copy a fresh one from Appium Testing > Quick Start > Authentication. API key: check it in the Admin Portal (Integrations > API keys); create a new one if it expired or was revoked. |
-| **403** | `... is not accessible in the given orgId/projectId.` | The device you named is not one of your organization's devices. | Use a device ID from `POST /devices/free`, or let the hub pick. Do not retry. |
-| **423** | `... is not available (status: busy)`, or `Failed to acquire a free device with the given device filters` | The device is busy, or no free device matches your filters right now. | **Retry.** The hub picks another free device. Wait about 15 seconds between tries. The samples try up to 3 times. |
+| **423** | `... is not available (status: busy)`, or `Failed to acquire a free device with the given device filters` | The device is busy, or no free device matches your filters right now. A device ID that is not one of your organization's devices is never picked, so it gives the same answer: check the ID against `POST /devices/free`. | **Retry.** The hub picks another free device. Wait about 15 seconds between tries. The samples try up to 3 times. |
+| **401** | `Invalid request! secret is missing or unauthorised.` | No credential was sent. | Send the API key or the token ([Credentials and IDs](credentials.md)). Do not retry. |
+| **409** | `Failed to start session` | The Mozark host could not start the session on the chosen device (for example a webcam that did not start). | Start again; the hub picks another device. The samples do not retry this answer. |
 | **500** | `unknown error` | The chosen device could not start an Appium session. | **Retry.** The hub picks another device. The samples do this (up to 3 attempts). |
 
 ## Troubleshooting

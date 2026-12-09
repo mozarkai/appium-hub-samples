@@ -26,7 +26,7 @@ Yes, with `streamDeviceVideo` (and `liveInteractions` to touch it) and the live 
 They are uploaded after the session ends. Ask again a little later ([Files arrive after the session](session-options.md#files-arrive-after-the-session)).
 
 **Where do I find a finished session?**
-In the portal under **Appium Testing > Sessions** ([See your results](getting-started.md#see-your-results)). The samples print the session ID at the end of each run.
+In the portal under **Automation > Appium Testing > View Sessions** ([See your results](getting-started.md#see-your-results)). The samples print the session ID at the end of each run.
 
 ---
 

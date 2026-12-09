@@ -496,7 +496,8 @@ class MozarkClient:
             timeout=self._REQUEST_TIMEOUT_SECONDS,
         )
         self._raise_for_status(response, f"list session {kind}", api_key=self.settings.uses_api_key)
-        files = (self._json_body(response).get("data") or {}).get("files") or []
+        data = self._json_body(response).get("data") or {}
+        files = data.get("files") or data.get("list") or []
         return [item for item in files if isinstance(item, dict)]
 
     def wait_for_assets(

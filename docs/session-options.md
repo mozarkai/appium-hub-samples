@@ -6,7 +6,7 @@ What a session can record, stream and measure, how to turn each option on, and w
 
 ## How to turn an option on
 
-Every option is a boolean under `mozark:options.additionalCapabilities`. All are off by default and only `true` turns one on. A key the hub does not know is ignored.
+Every option is a boolean under `mozark:options.additionalCapabilities`. All are off by default; send `true` to turn one on and leave the others out. A key the hub does not know is ignored.
 
 ```json
 "mozark:options": {
@@ -32,7 +32,7 @@ In Python, `MozarkClient.start_session(..., session_options={"captureAppProfile"
 | Option | What it does | What you get |
 |---|---|---|
 | `recordDeviceScreen` | Records the device screen for the whole session. | One video, `..._device_video.mp4` |
-| `captureDeviceScreenShots` | Takes a screenshot every 5 seconds. | `.jpg` screenshots |
+| `captureDeviceScreenShots` | Takes a screenshot every 5 seconds. | Screenshots named `.jpg` (on Android, and on iOS below 17, the image inside is a PNG) |
 | `captureDeviceLogs` | Captures the device log: `logcat` on Android, the system log on iOS. | One text file, `..._device_log.txt` |
 | `streamDeviceLogs` | Streams the device log while the session runs. | Live, see [Live view](#live-view) |
 | `streamDeviceVideo` | Streams the device screen while the session runs. | Live, see [Live view](#live-view) |
@@ -72,10 +72,16 @@ The hub also runs Appium sessions on LG webOS and Samsung Tizen TVs. Ask for one
 
 ## Files arrive after the session
 
-Count on a session's files only **after the session has ended**, that is after `quit()` or after the idle limit ends it ([Session limits](sessions-and-limits.md)). The recording, the device log, the network log and the performance samples are written during the session and uploaded when it ends.
+Count on a session's files only **after the session has ended**, that is after `quit()` or after the idle limit ends it ([Session limits](sessions-and-limits.md)).
 
-- **Allow some time.** A long recording takes longer to upload than a log file, and performance samples can arrive several minutes after the rest. A list made right after `quit()` can be empty or partial; ask again a little later.
-- **In the portal:** **Appium Testing > Sessions**, then open the session.
+| File | Uploaded |
+|---|---|
+| Screenshots | One by one, while the session runs |
+| Recording, device log, network log, iOS performance files | When the session ends |
+| Android performance samples | By a background pass that runs every 15 minutes, after the session has ended |
+
+- **Allow some time.** A long recording takes longer to upload than a log file, and the Android performance samples can arrive 15 minutes or more after the rest. A list made right after `quit()` can be empty or partial; ask again later.
+- **In the portal:** **Automation > Appium Testing**, then **View Sessions**, then open the session.
 - **Through the API:** list the files with the session ID. Save `driver.session_id` before `quit()`.
 
 | Call | Returns |
@@ -103,7 +109,7 @@ for item in answer.json()["data"]["files"]:
 
 In Python, `MozarkClient.list_assets(session_id)` makes this call and `MozarkClient.wait_for_assets(session_id)` repeats it until files are listed.
 
-File names start with the device ID and the time the capture started: `<device-id>_YYYY_MM_DD-HH_MM_SS_...`.
+File names start with the ID of the device (or of the webcam) that produced the file, followed by a time. Times in file names are the local time of the Mozark host the device is attached to.
 
 ## Live view
 
@@ -122,16 +128,16 @@ File names start with the device ID and the time the capture started: `<device-i
 
 ### Embedding a view in your own tool
 
-Each address can be the `src` of an `<iframe>`. To sign the viewer in, add your portal token as `idToken`:
+Each address can be the `src` of an `<iframe>`:
 
 ```html
 <iframe
-  src="https://interact.mozark.ai/embed/live-video/<device-id>?idToken=<your-token>"
+  src="https://interact.mozark.ai/embed/live-video/<device-id>"
   width="360" height="800"></iframe>
 ```
 
-- With `idToken` the page needs no other sign-in. Without it the page uses the viewer's own portal sign-in, and sends a viewer who is not signed in to the login page.
-- A token in an address can end up in browser history and server logs. Use the short-lived portal token, never an API key, and build the address on your server for a viewer you trust.
+- **Sign-in:** the page needs a Mozark sign-in of its own. A viewer who is not signed in is sent to the Mozark login page (`auth.mozark.ai`). Being signed in to the portal at testinfra.mozark.ai is not enough: the two do not share a sign-in.
+- **Signing viewers in from your own tool** (so they never see the login page) needs a token made for these pages. Contact Mozark support to set this up.
 
 ## Performance capture
 
@@ -139,7 +145,7 @@ Each address can be the `src` of an `<iframe>`. To sign the viewer in, add your 
 
 ### Android
 
-Five text files, one per measurement, sampled about every 2 seconds. Each sample is a blank line, a time line and then the device's output:
+Five text files, one per measurement, sampled every 2 to 4 seconds. Each sample is a blank line, a time line and then the device's output:
 
 ```
 --->> dateTime: 2026-11-30 14:05:12
@@ -161,7 +167,6 @@ Things to know when you read them:
 - **Network and frame counters are running totals.** Subtract one sample from the next to get the traffic or frames in between.
 - **Battery drain** is the change of the charge counter between samples. A device that is on power does not drain.
 - **Units are the device's own:** temperature in tenths of a degree Celsius, voltage in millivolts, charge counter in microampere-hours.
-- **GPU numbers are not included.**
 
 ### iOS
 
@@ -193,7 +198,7 @@ It works **only on devices that Mozark operations have set up for network captur
 Some devices have a webcam pointed at their screen. The webcam options work **only on a device that has a webcam configured**:
 
 - **You name one device** that has no webcam: the session start is refused with a 400 `invalid argument` that names the option.
-- **The hub picks the device:** it only picks among devices that have a webcam, so you can get "no device" when none of them is free.
+- **The hub picks the device:** it only picks among devices that have a webcam. When devices match your filters but none with a webcam is free, the start is refused with a 400 `No free device matching the given filters can serve <option>`; they may only be busy, so try again later.
 - Ask Mozark support which of your devices have a webcam.
 
 With `enableWebcamScreenshotServer: true`, ask for a picture at any moment in the session:

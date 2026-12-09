@@ -28,7 +28,7 @@ Add the query parameter to the new-session request instead:
 
 ## Organization scope
 
-The hub limits each request to your organization's devices. With an `orgId`, only your organization's devices are listed and booked. Each listed device has `pool: "public"` or `pool: "private"`.
+When a request names your `orgId`, the hub limits it to your organization's devices: only they are listed and booked. Always send `orgId`. Each listed device has `pool: "public"` or `pool: "private"`.
 
 - **Session start:** put `orgId`, `projectId` and `appId` in `mozark:options`. Also send `projectId` as the `?projectId=` query on the new-session request (never in the hub URL); the samples do both.
 - **Device lists:** `POST https://appium-hub.mozark.ai/devices` and `POST https://appium-hub.mozark.ai/devices/free` take a JSON body:
@@ -38,7 +38,7 @@ The hub limits each request to your organization's devices. With an `orgId`, onl
   ```
 
 - **`orgId` anywhere else** (in `firstMatch`, in the query string, or in nested options other than `mozark:options`) is rejected with a 400 that says where it was found.
-- **Naming a device outside your organization's devices** returns 403, "is not accessible in the given orgId/projectId".
+- **A device ID outside your organization's devices** is never picked: the start answers 423 `Failed to acquire a free device with the given device filters`, the same as when the device is busy.
 
 Example capabilities for Chrome on Android (the hub picks the device). With a portal token instead of an API key, drop `username` and `apiKey` and add `"mozark:secret": "<your-token>"` at the top level:
 

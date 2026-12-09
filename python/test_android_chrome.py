@@ -32,7 +32,7 @@ def main() -> None:
                 driver.quit()
             except Exception as error:  # quit can fail if the hub already ended the session
                 logger.warning("quit failed (the device is still released): %s", error)
-            logger.info("Session %s ended. Results: portal > Appium Testing > Sessions", session_id)
+            logger.info("Session %s ended. Results: portal > Automation > Appium Testing > View Sessions", session_id)
 
 
 if __name__ == "__main__":

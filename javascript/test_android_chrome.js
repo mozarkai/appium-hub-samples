@@ -232,7 +232,7 @@ async function main() {
       } catch (error) {
         console.warn("deleteSession failed (the device is still released):", error.message);
       }
-      console.log(`Session ${sessionId} ended. Results: portal > Appium Testing > Sessions`);
+      console.log(`Session ${sessionId} ended. Results: portal > Automation > Appium Testing > View Sessions`);
     }
   }
 }

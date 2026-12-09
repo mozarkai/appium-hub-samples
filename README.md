@@ -34,7 +34,7 @@ Run your Appium tests on real Android and iOS devices hosted by Mozark. The hub 
    ```
 
    The run ends with `PASS` and the session ID.
-6. **See your results** in the portal under **Appium Testing > Sessions**. Video, screenshots and logs are uploaded after the session ends ([See your results](docs/getting-started.md#see-your-results)). To capture more (performance samples, live view, webcam, network logs), see [Session options](docs/session-options.md).
+6. **See your results** in the portal under **Automation > Appium Testing > View Sessions**. Screenshots are uploaded while the session runs, the video and logs after it ends ([See your results](docs/getting-started.md#see-your-results)). To capture more (performance samples, live view, webcam, network logs), see [Session options](docs/session-options.md).
 
 ## Repo layout
 
@@ -80,6 +80,19 @@ What each sample does: [Getting started](docs/getting-started.md#what-you-get). 
 | [API reference](docs/api-reference.md) | Every hub and file-store call and its credential |
 
 Sample quick starts: [python/README.md](python/README.md), [javascript/README.md](javascript/README.md).
+
+## Versions
+
+This guide was checked on 9 December 2026 against the source code of these versions:
+
+| Service | Version |
+|---|---|
+| Appium hub (`appium-hub.mozark.ai`) | 3.22.2 |
+| Device controller | 4.0.0.beta58 |
+| Live view pages (`interact.mozark.ai`) | 3.3.37 |
+| Portal (`testinfra.mozark.ai`) | 1.2.4 |
+| Platform backend | 2.12.0 |
+| File store | 2.6.0 |
 
 ## Support
 
