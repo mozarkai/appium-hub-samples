@@ -60,6 +60,8 @@ Example capabilities for Chrome on Android (the hub picks the device). With a po
 }
 ```
 
+Every flag you can put under `additionalCapabilities` is listed in [Session options](session-options.md).
+
 The blocks below are what `MozarkClient.build_capabilities` sends (shown with the API key; with a portal token, swap `username` and `apiKey` for `"mozark:secret"` as above).
 
 **iOS Safari** (`start_session("ios", browser="Safari")`):

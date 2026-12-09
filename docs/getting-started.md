@@ -19,6 +19,7 @@ This guide takes you from a new portal login to a passing first test in about 15
 | `python/test_ios_safari.py` | Safari on iOS. Opens a page, checks the title and saves a screenshot. |
 | `python/test_native_app.py` | Uploads your `.apk` or `.ipa` and starts a session with it on Android or iOS (`appium:app = mzfile://<fileId>`). |
 | `python/examples/advanced_js_and_cookies.py` | Chrome on Android: runs a small and a large script (`python/assets/big-script.js`) with `execute_script`, reads the cookies, clears them and checks they are gone. |
+| `python/examples/session_options_and_assets.py` | Chrome on Android with performance capture and live view turned on; after the session it waits for the uploads and lists the files. |
 | `javascript/test_android_chrome.js` | The Android Chrome test, written with WebdriverIO. |
 
 Every sample ends its session with `quit()` in a `finally` block, so the device is always released.
@@ -56,7 +57,7 @@ node test_android_chrome.js
 
 ## See your results
 
-- **In the portal:** **Appium Testing > Sessions**. Video, screenshots and logs appear after the session ends.
+- **In the portal:** **Appium Testing > Sessions**. Video, screenshots and logs are uploaded after the session ends, so allow some time before they appear.
 - **Recording options.** The samples turn on these flags under `mozark:options.additionalCapabilities`:
 
   ```json
@@ -66,6 +67,8 @@ node test_android_chrome.js
     "captureDeviceLogs": true
   }
   ```
+
+- **More options.** Performance capture, live view, webcam and network logs, and how to list a session's files through the API: [Session options](session-options.md).
 
 ---
 

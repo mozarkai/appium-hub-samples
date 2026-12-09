@@ -34,7 +34,7 @@ Run your Appium tests on real Android and iOS devices hosted by Mozark. The hub 
    ```
 
    The run ends with `PASS` and the session ID.
-6. **See your results** in the portal under **Appium Testing > Sessions**. Video, screenshots and logs appear after the session ends ([See your results](docs/getting-started.md#see-your-results)).
+6. **See your results** in the portal under **Appium Testing > Sessions**. Video, screenshots and logs are uploaded after the session ends ([See your results](docs/getting-started.md#see-your-results)). To capture more (performance samples, live view, webcam, network logs), see [Session options](docs/session-options.md).
 
 ## Repo layout
 
@@ -49,6 +49,7 @@ Run your Appium tests on real Android and iOS devices hosted by Mozark. The hub 
 │   ├── test_ios_safari.py     Safari on iOS
 │   ├── test_native_app.py     your .apk or .ipa on Android or iOS
 │   ├── examples/advanced_js_and_cookies.py
+│   ├── examples/session_options_and_assets.py
 │   ├── assets/big-script.js
 │   ├── requirements.txt
 │   └── .env.example
@@ -70,6 +71,7 @@ What each sample does: [Getting started](docs/getting-started.md#what-you-get). 
 | [Choosing a device](docs/choosing-a-device.md) | Let the hub pick, pin a free device, restrict the pick to a set |
 | [Capabilities and your own Appium client](docs/capabilities.md) | Connecting your own client, the `?projectId` trap, organization scope, JSON capabilities |
 | [Apps and uploads](docs/apps-and-uploads.md) | Upload in the portal, iOS re-signing, `fileId`, managing files, upload through the API |
+| [Session options](docs/session-options.md) | Recording, logs, live view, webcam, performance capture, network logs; files after the session |
 | [Session limits](docs/sessions-and-limits.md) | Idle limit, `appium:newCommandTimeout`, after a session |
 | [Errors and troubleshooting](docs/errors-and-troubleshooting.md) | Session-start errors and what to do; common symptoms |
 | [Common questions](docs/faq.md) | Listing devices, parallel runs, reusing a session |

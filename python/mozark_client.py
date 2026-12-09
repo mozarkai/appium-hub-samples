@@ -1,4 +1,4 @@
-"""Helpers for the Mozark Appium hub: capabilities, session start, app upload.
+"""Helpers for the Mozark Appium hub: capabilities, session start, app upload, session files.
 
 Every endpoint and capability used here is described in ../docs/ (start at ../README.md).
 The credential (API key, or token) is read from the environment and is never printed or logged.
@@ -109,6 +109,16 @@ class MozarkSettings:
             )
         return {"Authorization": f"Bearer {self.token}"}
 
+    @property
+    def assets_headers(self) -> Dict[str, str]:
+        """Credential headers for the hub's /assets routes: the Bearer token."""
+        if not self.token:
+            raise MozarkConfigError(
+                "Listing a session's files uses the portal token. Set MOZARK_TOKEN "
+                "(Appium Testing > Quick Start > Authentication)."
+            )
+        return {"Authorization": f"Bearer {self.token}"}
+
     def __repr__(self) -> str:
         # Never show the token or the API key.
         return (
@@ -138,6 +148,10 @@ class MozarkClient:
     # The default is 15 min and the maximum 30 min. Set it explicitly.
     _NEW_COMMAND_TIMEOUT_SECONDS = 600
     _BACKOFF_SECONDS = 15
+    # Session files are uploaded after the session ends. We ask for up to 5 min, every 15 s.
+    _ASSETS_TIMEOUT_SECONDS = 300
+    _ASSETS_POLL_SECONDS = 15
+    _ASSET_KINDS = frozenset({"outputs", "screenshots"})
     _AUTH_UNAVAILABLE_BACKOFF_SECONDS = 5
     # The file store can answer an error as HTTP 200 with a small JSON body
     # {"status_code": <int>, "status_message": <text>}. Larger bodies are never read as one.
@@ -267,6 +281,7 @@ class MozarkClient:
         browser: Optional[str] = None,
         app_file_id: Optional[str] = None,
         artifacts: bool = True,
+        session_options: Optional[Dict[str, bool]] = None,
     ) -> Dict[str, Any]:
         """W3C capabilities (without the credential) that let the hub pick the device.
 
@@ -276,6 +291,9 @@ class MozarkClient:
           Without it, the MOZARK_DEVICE_* values from the environment are used.
         - `device_ids`: pick only among devices with these IDs.
         - `udid`: pin exactly the device with this ID (`appium:udid`).
+        - `session_options`: more `mozark:options.additionalCapabilities` flags, such as
+          {"captureAppProfile": True} (docs/session-options.md). They are added to the
+          three recording flags `artifacts` turns on; a False value turns one of those off.
         """
         is_ios = platform == "ios"
         filters = self.settings.device_filters if device_filters is None else device_filters
@@ -299,12 +317,16 @@ class MozarkClient:
         }
         if udid:
             caps["appium:udid"] = udid
+        additional: Dict[str, bool] = {}
         if artifacts:
-            caps["mozark:options"]["additionalCapabilities"] = {
-                "recordDeviceScreen": True,
-                "captureDeviceScreenShots": True,
-                "captureDeviceLogs": True,
-            }
+            additional.update(
+                recordDeviceScreen=True,
+                captureDeviceScreenShots=True,
+                captureDeviceLogs=True,
+            )
+        additional.update(session_options or {})
+        if additional:
+            caps["mozark:options"]["additionalCapabilities"] = additional
         if browser:
             caps["browserName"] = browser
         if browser == "Chrome":
@@ -412,6 +434,7 @@ class MozarkClient:
         device_filters: Optional[Dict[str, Any]] = None,
         device_ids: Optional[List[str]] = None,
         pin_device_ids: Optional[List[str]] = None,
+        session_options: Optional[Dict[str, bool]] = None,
         max_attempts: int = 3,
     ):
         """Create a session. By default the hub picks a free device of your organization.
@@ -425,6 +448,8 @@ class MozarkClient:
         - default: send `platform` + scope; each try lets the hub pick again.
         - `device_filters` / `device_ids`: narrow the hub's pick (default: the environment).
         - `pin_device_ids`: try exactly these devices, in order (one per attempt).
+        - `session_options`: more recording, live view or performance flags
+          (docs/session-options.md), such as {"captureAppProfile": True}.
         Returns the driver. Read the chosen device with `describe_device(driver)`.
         """
         # Imported here only so mozark_client can be imported without Appium installed.
@@ -443,6 +468,7 @@ class MozarkClient:
                 udid=udid,
                 browser=browser,
                 app_file_id=app_file_id,
+                session_options=session_options,
             )
             options = AppiumOptions().load_capabilities(self.with_credential(caps))
             try:
@@ -461,6 +487,46 @@ class MozarkClient:
             f"{self._safe_first_line(last_error, 200)}. "
             "Every matching device may be busy; wait a moment and retry."
         )
+
+    # ---- session files -------------------------------------------------
+
+    def list_assets(self, session_id: str, kind: str = "outputs") -> List[Dict[str, Any]]:
+        """The files of a finished session, from the hub's GET /assets/<session-id>/<kind>.
+
+        `kind` is "outputs" (logs, recordings, performance samples, network logs) or
+        "screenshots". Each entry has `fileName`, `url` (a download link) and `size`.
+        Files are uploaded after the session ends, so a list made right after `quit()`
+        can be empty or partial: see `wait_for_assets`. Uses the portal token.
+        """
+        if kind not in self._ASSET_KINDS:
+            raise ValueError(f"kind must be one of {sorted(self._ASSET_KINDS)}, not {kind!r}")
+        response = requests.get(
+            f"{self.settings.hub_url}/assets/{session_id}/{kind}",
+            headers=self.settings.assets_headers,
+            timeout=self._REQUEST_TIMEOUT_SECONDS,
+        )
+        self._raise_for_status(response, f"list session {kind}")
+        files = (self._json_body(response).get("data") or {}).get("files") or []
+        return [item for item in files if isinstance(item, dict)]
+
+    def wait_for_assets(
+        self,
+        session_id: str,
+        kind: str = "outputs",
+        *,
+        timeout_seconds: int = _ASSETS_TIMEOUT_SECONDS,
+    ) -> List[Dict[str, Any]]:
+        """Ask for the session's files until some are listed, or `timeout_seconds` pass.
+
+        Returns the files listed so far (an empty list after the timeout). More files can
+        still arrive after the first ones: a long recording uploads last.
+        """
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            files = self.list_assets(session_id, kind)
+            if files or time.monotonic() >= deadline:
+                return files
+            time.sleep(self._ASSETS_POLL_SECONDS)
 
     def classify_start_error(self, error: Exception) -> str:
         """Sort a failed session start: 'unauthorized', 'request', 'auth_unavailable',
