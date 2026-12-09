@@ -1,6 +1,6 @@
 # Session options: recording, logs, webcam and performance
 
-What a session can record, stream and measure, how to turn each option on, and where the files are afterwards.
+What a session can record and measure, how to turn each option on, and where the files are afterwards.
 
 [← Back to README](../README.md)
 
@@ -46,7 +46,6 @@ The samples turn on `recordDeviceScreen`, `captureDeviceScreenShots` and `captur
 | `recordWebcamVideo` | Records the webcam that points at the device. | One video, `..._webcam_video.mp4` |
 | `captureWebcamScreenShots` | Takes webcam pictures of the device at a fixed interval. | `.jpeg` pictures |
 | `enableWebcamScreenshotServer` | Lets your test ask for a webcam picture at any moment. | The picture, in the reply to your request |
-| `streamWebcamVideo` | Streams the webcam while the session runs. **TVs only**; on a phone it is ignored. | Live |
 
 See [Webcam options](#webcam-options).
 
