@@ -1,6 +1,6 @@
 # Mozark Appium hub: samples and onboarding guide
 
-Run your Appium tests on real Android and iOS devices hosted by Mozark. The hub *is* the Appium server: [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub). You do not need to install or start Appium on your machine. The hub speaks the W3C WebDriver protocol, capabilities use the `appium:` and `mozark:` prefixes, and every session appears in the portal at https://testinfra.mozark.ai, with video, screenshots and device logs. This repository holds ready-to-run Python and JavaScript samples and a guide that takes you from a new portal login to a passing first test in about 15 minutes.
+Run your Appium tests on real Android, iOS, webOS and Tizen devices hosted by Mozark. The hub *is* the Appium server: [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub). You do not need to install or start Appium on your machine. The hub speaks the W3C WebDriver protocol, capabilities use the `appium:` and `mozark:` prefixes, and every session appears in the portal at https://testinfra.mozark.ai, with video, screenshots and device logs. This repository holds ready-to-run Python and JavaScript samples and a guide that takes you from a new portal login to a passing first test in about 15 minutes.
 
 ## Prerequisites
 
@@ -68,12 +68,12 @@ What each sample does: [Getting started](docs/getting-started.md#what-you-get). 
 | [Getting started](docs/getting-started.md) | What you get, the samples, a first run, where results appear |
 | [Credentials and IDs](docs/credentials.md) | API key, portal token, your IDs, `.env` values, keeping the credential safe |
 | [Your workspace and devices](docs/workspace-and-devices.md) | Organization › App › Project; public and private devices |
-| [Choosing a device](docs/choosing-a-device.md) | Let the hub pick, pin a free device, restrict the pick to a set |
-| [Capabilities and your own Appium client](docs/capabilities.md) | Connecting your own client, the `?projectId` trap, organization scope, JSON capabilities |
+| [Choosing a device](docs/choosing-a-device.md) | Let the hub pick, pin a free device, restrict the pick to a set; device status; platforms |
+| [Capabilities and your own Appium client](docs/capabilities.md) | Connecting your own client, the `?projectId` trap, organization scope, JSON capabilities, capabilities Mozark sets |
 | [Apps and uploads](docs/apps-and-uploads.md) | Upload in the portal, iOS re-signing, `fileId`, managing files, upload through the API |
-| [Session options](docs/session-options.md) | Recording, logs, webcam, TVs, performance capture, network logs; files after the session |
-| [Session limits](docs/sessions-and-limits.md) | Idle limit, `appium:newCommandTimeout`, after a session |
-| [Errors and troubleshooting](docs/errors-and-troubleshooting.md) | Session-start errors and what to do; common symptoms |
+| [Session options](docs/session-options.md) | Recording, logs, webcam, TVs, performance capture, network logs; files that are always uploaded; files after the session |
+| [Session limits](docs/sessions-and-limits.md) | Idle limit, longest session, limits on a command, parallel sessions, the device reset after a session |
+| [Errors and troubleshooting](docs/errors-and-troubleshooting.md) | Session-start and in-session errors and what to do; full slots; common symptoms |
 | [Common questions](docs/faq.md) | Listing devices, parallel runs, reusing a session |
 | [Managing users](docs/managing-users.md) | Roles, invite, change a role, remove a user |
 | [Managing API keys](docs/managing-api-keys.md) | Create, view, rotate, revoke, expiry |

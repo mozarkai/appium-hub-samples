@@ -13,13 +13,13 @@ How the portal organises your work (Organization › App › Project) and which 
 
 <img src="images/workspace-header-selector.png" alt="The header shows Organization › App › Project; the profile menu changes it" width="800">
 
-**IDs the hub needs** (all three go in `mozark:options`). If you cannot see the Organizations, Apps or Projects pages, ask your organization admin.
+**IDs for the hub** (all three go in `mozark:options`; `appId` is optional). If you cannot see the Organizations, Apps or Projects pages, ask your organization admin.
 
 | ID | Why | Where to copy it |
 |---|---|---|
 | `orgId` | Limits the request to the devices your credential may use in your organization. | Admin Portal > Organizations > **Copy org id** |
 | `projectId` | Required with `orgId` at session start; device access is checked for that project, and the session belongs to it. | Admin Portal > Projects > **Copy project id**, or the Quick Start hub URL |
-| `appId` | Names the app you are testing. Required. | Admin Portal > Apps > **Copy app id** |
+| `appId` | Names the app you are testing. Optional for the hub: leave it out, or send a real ID. A blank value is refused. The samples send it. | Admin Portal > Apps > **Copy app id** |
 
 ## Public and private devices
 

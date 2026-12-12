@@ -6,7 +6,9 @@ What a session can record and measure, how to turn each option on, and where the
 
 ## How to turn an option on
 
-Every option is a boolean under `mozark:options.additionalCapabilities`. All are off by default; send `true` to turn one on and leave the others out. A key the hub does not know is ignored.
+Every option is a boolean under `mozark:options.additionalCapabilities`. All are off by default; send `true` to turn one on and leave the others out. Option names are case-sensitive, and any value that counts as true in JSON (such as `true`) turns the option on. A key the hub does not know is ignored, so a misspelt name turns nothing on and gives no error.
+
+Put `mozark:options` in your main capabilities (`alwaysMatch` for a W3C client, as the samples do). Options written inside `firstMatch` are ignored.
 
 ```json
 "mozark:options": {
@@ -23,7 +25,7 @@ Every option is a boolean under `mozark:options.additionalCapabilities`. All are
 }
 ```
 
-In Python, `MozarkClient.start_session(..., session_options={"captureAppProfile": True})` adds options to the three the samples always send. `python/examples/session_options_and_assets.py` runs a session with performance capture, then lists its files.
+In Python, `MozarkClient.start_session(..., session_options={"captureAppProfile": True})` adds options to the three the samples always send. In the JavaScript sample, set `MOZARK_SESSION_OPTIONS=captureAppProfile` (a comma-separated list) in `.env`. `python/examples/session_options_and_assets.py` runs a session with performance capture, then lists its files.
 
 ## Supported options
 
@@ -45,7 +47,6 @@ The samples turn on `recordDeviceScreen`, `captureDeviceScreenShots` and `captur
 |---|---|---|
 | `recordWebcamVideo` | Records the webcam that points at the device. | One video, `..._webcam_video.mp4` |
 | `captureWebcamScreenShots` | Takes webcam pictures of the device at a fixed interval. | `.jpeg` pictures |
-| `enableWebcamScreenshotServer` | Lets your test ask for a webcam picture at any moment. | The picture, in the reply to your request |
 
 See [Webcam options](#webcam-options).
 
@@ -54,9 +55,20 @@ See [Webcam options](#webcam-options).
 - `useBroadcast`: do not send it. It has no effect.
 - `cleanSessionApps`: removed. The hub ignores it.
 
-## TVs
+## Automatic uploads
 
-The hub also runs Appium sessions on LG webOS and Samsung Tizen TVs. Ask for one with the device platform:
+Besides the options above, some files are saved and uploaded **whatever options you send**. You cannot turn these off:
+
+- **Every screenshot you take through your Appium client** (`get_screenshot_as_png()` and the like): saved as `..._screenshot_<time>.png` and listed with the session's screenshots.
+- **Every page source you read** (`page_source`): saved as `..._source_<time>.txt`.
+- **Every log you read** (`get_log`): saved as `..._logs_<time>.logs`.
+- **The Appium server log of the session:** `..._appium_output.log`.
+
+Keep this in mind when your test reads a page source or takes a screenshot in a loop: each call adds a file to the session.
+
+## Platforms and TVs
+
+The hub runs Appium sessions on **Android, iOS, webOS (LG) and Tizen (Samsung)** devices. No other platform is available. The TVs are asked for with the device platform:
 
 | TV | `mozark:options.device.platform` | `platformName` | `appium:automationName` |
 |---|---|---|---|
@@ -65,6 +77,7 @@ The hub also runs Appium sessions on LG webOS and Samsung Tizen TVs. Ask for one
 
 - **Phone options do nothing on a TV.** Screen recording, screenshots, device logs, network logs and performance capture are skipped for a TV session. The session still starts.
 - **A TV is seen through its webcam.** Use the webcam options above, on a TV that has a webcam.
+- **Tizen refuses Appium screenshots by default.** `get_screenshot_as_png()`, element screenshots and page-to-PDF calls answer with an error on a Tizen TV, because a screenshot can freeze the TV's connection and end the session. Use `captureWebcamScreenShots` instead. webOS TVs are not affected.
 
 ## Files arrive after the session
 
@@ -74,9 +87,9 @@ Count on a session's files only **after the session has ended**, that is after `
 |---|---|
 | Screenshots | One by one, while the session runs |
 | Recording, device log, network log, iOS performance files | When the session ends |
-| Android performance samples | By a background pass that runs every 15 minutes, after the session has ended |
+| Android performance samples | By a background pass, within about 15 minutes of the session's end |
 
-- **Allow some time.** A long recording takes longer to upload than a log file, and the Android performance samples can arrive 15 minutes or more after the rest. A list made right after `quit()` can be empty or partial; ask again later.
+- **Allow some time.** A long recording takes longer to upload than a log file, and the Android performance samples can take up to about 15 minutes after the session ends. A list made right after `quit()` can be empty or partial; ask again later.
 - **In the portal:** **Automation > Appium Testing**, then **View Sessions**, then open the session.
 - **Through the API:** list the files with the session ID. Save `driver.session_id` before `quit()`.
 
@@ -103,9 +116,9 @@ for item in answer.json()["data"]["files"]:
     print(item["fileName"], item["size"])
 ```
 
-In Python, `MozarkClient.list_assets(session_id)` makes this call and `MozarkClient.wait_for_assets(session_id)` repeats it until files are listed.
+In Python, `MozarkClient.list_assets(session_id)` makes this call and `MozarkClient.wait_for_assets(session_id)` repeats it until files are listed, for up to 20 minutes. Pass `until_file_ending="_cpu.txt"` to wait for the Android performance files, which arrive last.
 
-File names start with the ID of the device (or of the webcam) that produced the file, followed by a time. Times in file names are the local time of the Mozark host the device is attached to.
+File names start with the ID of the device (or of the webcam) that produced the file, followed by a time. Times in file names are the local time of the Mozark host the device is attached to. The one exception is the Appium server log, `<device ID>_<instance>_appium_output.log`, which has no time.
 
 ## Performance capture
 
@@ -113,7 +126,7 @@ File names start with the ID of the device (or of the webcam) that produced the 
 
 ### Android
 
-Five text files, one per measurement, sampled every 2 to 4 seconds. Each sample is a blank line, a time line and then the device's output:
+Five text files, one per measurement. A sample is taken about every 2 seconds plus the time the command takes, so the gap between samples is not fixed: read the time line of each sample, not a fixed rate. Each sample is a blank line, a time line and then the device's output:
 
 ```
 --->> dateTime: 2026-11-30 14:05:12
@@ -135,6 +148,9 @@ Things to know when you read them:
 - **Network and frame counters are running totals.** Subtract one sample from the next to get the traffic or frames in between.
 - **Battery drain** is the change of the charge counter between samples. A device that is on power does not drain.
 - **Units are the device's own:** temperature in tenths of a degree Celsius, voltage in millivolts, charge counter in microampere-hours.
+- **A file can end before the session does.** If one measurement fails once, that file stops there, and nothing reports it. The other files go on.
+- **GPU timings are not included.** The frames file keeps the frame counts and the frame-time percentiles above, not the GPU timing tables.
+- **There is no per-app or interval setting.** The samples cover the whole device at the rate above, and you cannot choose either.
 
 ### iOS
 
@@ -165,20 +181,14 @@ It works **only on devices that Mozark operations have set up for network captur
 
 Some devices have a webcam pointed at their screen. The webcam options work **only on a device that has a webcam configured**:
 
-- **You name one device** that has no webcam: the session start is refused with a 400 `invalid argument` that names the option.
-- **The hub picks the device:** it only picks among devices that have a webcam. When devices match your filters but none with a webcam is free, the start is refused with a 400 `No free device matching the given filters can serve <option>`; they may only be busy, so try again later.
+- **The hub picks the device:** it only picks among devices that have a webcam. When no free device that matches your filters has a webcam, the start is refused with a 400 `No free device matching the given filters can serve <option>`.
+- **You send one device ID** (`deviceIds` with one ID) for a device that has no webcam: the same 400 answer. If that device is only busy, the answer is the 423 for a busy device instead; try again later.
+- If the webcam cannot start, the session start fails.
 - Ask Mozark support which of your devices have a webcam.
 
-With `enableWebcamScreenshotServer: true`, ask for a picture at any moment in the session:
+## Appium's own performance commands
 
-```http
-POST https://appium-hub.mozark.ai/wd/hub/session/<session-id>/mozark/webcam/screenshot
-Content-Type: application/json
-
-{ "scale": 0.5, "format": "JPEG", "quality": 80 }
-```
-
-The body is optional. The reply is `{"value": "<base64 image>"}`. If the webcam cannot start, the session start fails.
+Appium has its own performance commands: on Android `mobile: getPerformanceData` and `mobile: getPerformanceDataTypes`, on iOS `mobile: startPerfRecord` and `mobile: stopPerfRecord`. The hub passes them to the device's Appium like any other command. We have **not yet validated them end to end on Mozark devices**, so test them on your own device before you rely on them. The [limits on a command](sessions-and-limits.md#limits-on-a-command) apply. For measurements that are known to work, use `captureAppProfile` above.
 
 ---
 

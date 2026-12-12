@@ -11,7 +11,8 @@ To connect a client you already use, these are the rules the samples follow:
 - **Hub URL:** [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub).
 - **Project ID:** send it as a query parameter on the new-session request only: `POST https://appium-hub.mozark.ai/wd/hub/session?projectId=<your-project-id>`.
 - **Credential:** an API key as `username` + `apiKey` in `mozark:options`, or a portal token as the `mozark:secret` capability.
-- **Organization scope:** `orgId`, `projectId` and `appId` inside `mozark:options`. See [Organization scope](#organization-scope).
+- **Organization scope:** `orgId`, `projectId` and (optionally) `appId` inside `mozark:options`. See [Organization scope](#organization-scope).
+- **Where `mozark:options` goes:** in your main capabilities (`alwaysMatch` for a W3C client). Options inside `firstMatch` are ignored.
 
 ## The `?projectId` trap
 
@@ -30,7 +31,7 @@ Add the query parameter to the new-session request instead:
 
 When a request names your `orgId`, the hub limits it to your organization's devices: only they are listed and booked. Always send `orgId`. Each listed device has `pool: "public"` or `pool: "private"`.
 
-- **Session start:** put `orgId`, `projectId` and `appId` in `mozark:options`. Also send `projectId` as the `?projectId=` query on the new-session request (never in the hub URL); the samples do both.
+- **Session start:** put `orgId`, `projectId` and `appId` in `mozark:options`. `appId` is optional; a blank `appId` is refused. Also send `projectId` as the `?projectId=` query on the new-session request (never in the hub URL); the samples do both.
 - **Device lists:** `POST https://appium-hub.mozark.ai/devices` and `POST https://appium-hub.mozark.ai/devices/free` take a JSON body:
 
   ```json
@@ -39,6 +40,8 @@ When a request names your `orgId`, the hub limits it to your organization's devi
 
 - **`orgId` anywhere else** (in `firstMatch`, in the query string, or in nested options other than `mozark:options`) is rejected with a 400 that says where it was found.
 - **A device ID outside your organization's devices** is never picked: the start answers 423 `Failed to acquire a free device with the given device filters`, the same as when the device is busy.
+
+`platformName` and `appium:automationName` are optional: the hub fills them in for the platform you ask for (`mozark:options.device.platform`). The samples send them anyway.
 
 Example capabilities for Chrome on Android (the hub picks the device). With a portal token instead of an API key, drop `username` and `apiKey` and add `"mozark:secret": "<your-token>"` at the top level:
 
@@ -61,6 +64,19 @@ Example capabilities for Chrome on Android (the hub picks the device). With a po
 ```
 
 Every flag you can put under `additionalCapabilities` is listed in [Session options](session-options.md).
+
+## Capabilities Mozark sets
+
+Some capabilities belong to the platform. Whatever you send for them is replaced, so do not rely on them:
+
+- **The device identity:** the capabilities that tell Appium which device to drive are set to the device the hub chose. Choose a device with `mozark:options.device` ([Choosing a device](choosing-a-device.md)).
+- **The idle timeout on the device:** it is fixed. Your `appium:newCommandTimeout` still sets the idle limit of your session on the hub ([Session limits](sessions-and-limits.md#idle-limit)), but the device-side value is not yours.
+- **Ports and addresses:** Android `appium:systemPort` and `appium:mjpegServerPort`, and the iOS `appium:webDriverAgentUrl`.
+- **TV addresses:** the connection details of the webOS and Tizen TVs.
+- **`webSocketUrl`** (the BiDi socket) is always dropped.
+- **Every `mozark:*` capability** is removed before the capabilities reach the device and from the new-session answer, so you will not see your `mozark:options` (or your credential) in the capabilities your client reads back.
+
+`appium:chromedriverAutodownload` defaults to `true`; you may set it.
 
 The blocks below are what `MozarkClient.build_capabilities` sends (shown with the API key; with a portal token, swap `username` and `apiKey` for `"mozark:secret"` as above).
 
