@@ -11,7 +11,6 @@ Every hub and file-store call the samples use, and the credential each one takes
 | `POST https://appium-hub.mozark.ai/devices/free` | Your organization's free devices. Same body and filters. It can also hold rows with `deviceStatus` `unavailable`; keep the `free` ones. |
 | `GET https://appium-hub.mozark.ai/assets/<session-id>/outputs` | A finished session's files: logs, recordings, performance samples, network logs ([Files arrive after the session](session-options.md#files-arrive-after-the-session)). |
 | `GET https://appium-hub.mozark.ai/assets/<session-id>/screenshots` | A finished session's screenshots. |
-| https://appium-hub.mozark.ai/docs | The hub's own Swagger page. Where it differs from these pages (the app upload address and fields, the sample capabilities), follow these pages. |
 | `POST https://api-testinfra.mozark.ai/files/` | Upload an app (`.apk` or `.ipa`). Multipart form with `projectId`, then `file` (the app). The response contains `fileId`. Use it as `appium:app = mzfile://<fileId>` ([Upload your app](apps-and-uploads.md)). |
 | `GET https://api-testinfra.mozark.ai/files/<fileId>` | One file's record: name, size, and `meta.action` (`resign`, `resigning`, `resigned` or `resign failed - <reason>`) for an `.ipa`. |
 

@@ -14,7 +14,7 @@ This guide takes you from a new portal login to a passing first test in about 15
 
 | File | What it does |
 |---|---|
-| `python/mozark_client.py` | Helper used by the Python samples. Builds the capabilities (the hub picks the device; optional filters and pinning), lists free devices on request, uploads an app (`.apk` or `.ipa`, waiting for the iOS re-sign) and starts a session. It asks again only when the device is busy, could not start Appium, or the service is briefly unavailable, and stops at once when your parallel session slots are full. |
+| `python/mozark_client.py` | Helper used by the Python samples. Builds the capabilities (the hub picks the device; optional filters and pinning), lists free devices on request, uploads an app (`.apk` or `.ipa`, waiting for the iOS re-sign) and starts a session. It asks again only when the device is busy, could not start Appium, or the service is briefly unavailable, and stops at once when your plan limit refuses the start. |
 | `python/test_android_chrome.py` | Chrome on Android. Opens a page and checks its title. |
 | `python/test_ios_safari.py` | Safari on iOS. Opens a page, checks the title and saves a screenshot. |
 | `python/test_native_app.py` | Uploads your `.apk` or `.ipa` and starts a session with it on Android or iOS (`appium:app = mzfile://<fileId>`). |

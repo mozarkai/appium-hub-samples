@@ -21,20 +21,29 @@ The hub's answer to a session start has an HTTP status and a message. Appium cli
 | **401** | `Unauthorized: ...` | The credential was not accepted for device access. | Check the credential and the `orgId` and `projectId` it belongs to. Do not retry. |
 | **403** | `The credential has no device access in the given orgId/projectId.` | Your credential may not use devices in that organization and project. | Check `orgId` and `projectId`, or ask your organization admin for access. Do not retry. |
 | **404** | `Device <id> not registered with Mozark` | The device does not exist. | Take a device ID from `POST /devices/free`. Do not retry. |
-| **409** | `Failed to start session` | **The slots are full.** Your organization already runs as many parallel sessions as its plan allows. The reason is in the answer's `details`, see [When the slots are full](#when-the-slots-are-full). | Wait until a running session ends, then start again. Another device does not help. Do not retry at once. |
+| **409** | `Failed to start session` | **The plan limit refused the start:** all parallel slots are in use, or no sessions or session time are left for the billing period. The reason is in the answer's `details`, see [When the plan limit refuses a start](#when-the-plan-limit-refuses-a-start). | Another device does not help. Wait for a slot, or ask your administrator. Do not retry at once. |
 | **409** | `Failed to start session` | **The host could not start the session** on the chosen device (for example a webcam that did not start). | **Retry.** The hub picks another device. |
 | **423** | `... is not available (status: busy)`, `Device ... is currently being acquired by another request`, or `Failed to acquire a free device with the given device filters` | The device is busy, or no free device matches your filters right now. A device ID that is not one of your organization's devices is never picked, so it gives the same answer: check the ID against `POST /devices/free`. | **Retry.** The hub picks another free device. Wait about 15 seconds between tries. The samples try up to 3 times. |
 | **500** | `unknown error` | The chosen device could not start an Appium session. | **Retry.** The hub picks another device. The samples do this (up to 3 attempts). |
 | **503** | `... temporarily unavailable ...`, or `No free device matching the given filters is on a routable controller` | The hub could not check your access, or the host that holds the matching devices cannot be reached right now. Nothing was started. | **Retry** after the number of seconds in the `Retry-After` header (5 or 10). |
 
-### When the slots are full
+### When the plan limit refuses a start
 
-Your plan allows a number of sessions at the same time. When all are in use, the session start is refused with HTTP 409 and the message `Failed to start session`. Most Appium clients show only that message. The reason is in the JSON body of the answer, under `details`; it reads "All concurrent session slots are in use. Stop a running session and try again." and, when available, holds `quota` with `currentUnits` (slots in use) and `effectiveLimit` (slots allowed). Read the raw HTTP answer to see it. The Python sample stops with this message in plain words.
+Your plan limits how much you can use, and the limit can refuse a session start. The answer is HTTP 409 with the message `Failed to start session`. Most Appium clients show only that message. The reason is in the JSON body of the answer, under `details.response.body`: `message` says which limit was reached, and `quota` (when present) holds `currentUnits`, `effectiveLimit` and the period. Read the raw HTTP answer to see it. The samples stop and print that message as it is.
 
-- **Do not try another device.** The limit counts sessions, not devices.
-- **Wait for a slot:** end a session of your own (`quit()`), or wait for one to end, then start again.
-- **Run fewer workers at once** than your limit ([Common questions](faq.md)).
-- **To see your limit,** read it from a refused start as above, or ask Mozark support.
+The limit can be:
+
+- **All parallel slots are in use.** Your organization already runs as many sessions at the same time as its plan allows.
+- **No sessions, or no session time, left for this billing period.** Waiting for a running session does not help.
+
+In both cases:
+
+- **Do not try another device.** The limit counts sessions and time, not devices.
+- **Slots:** end a session of your own (`quit()`), or wait for one to end, then start again. Run no more workers at once than your limit ([Common questions](faq.md)).
+- **Sessions or time:** contact your administrator or Mozark support.
+- **To see your limit,** read it from the refused start as above, or ask Mozark support.
+
+If `details.response.statusCode` is not 429 but another 4xx (for example 403), the start was refused for access, not for the limit: check your credential, `orgId` and `projectId`, and do not retry.
 
 ### After the session has started
 
@@ -44,8 +53,9 @@ These answers come from commands sent to a running session, including `quit()`.
 |---|---|---|---|
 | **404** | `invalid session id`: `no such session` or `the session is not running` | The session has ended: after `quit()`, after the idle limit, or after the 2-hour limit ([Session limits](sessions-and-limits.md)). | Start a new session. |
 | **404** | `Session <id> was invalidated: ... Start a new session.` | The Mozark host that ran the session was lost. | Start a new session. |
-| **404** | `SESSION_NOT_ROUTABLE` | The session is being torn down. | Start a new session. |
-| **409** | `SESSION_STOP_IN_PROGRESS` (on `DELETE /session`, that is `quit()`) | The session is already being stopped. | Send the `DELETE` again. |
+| **404** | `... the hub is ending this session — start a new session` | The hub is ending the session. | Start a new session. |
+| **404** | `... the hub's own stop flow is tearing this session down` | The session is already being stopped. | Start a new session. |
+| **409** | `Session <id> is already being stopped by another request` (on `DELETE /session`, that is `quit()`) | Another request, often the idle sweeper, is already stopping the session. | Send the `DELETE` again. |
 | **500** | `... the command may have executed` | The command ran longer than 300 seconds, or the connection broke on the way. | Check the state of the device before you send the command again. |
 | **503** | `Retry-After` header set | The command was not delivered to the device. | Send it again after the seconds in `Retry-After`. |
 
@@ -61,7 +71,7 @@ These answers come from commands sent to a running session, including `quit()`.
 | `The protocol mzfile: is not supported` | Your Appium client is too old. Use the versions pinned in `python/requirements.txt` or `javascript/package.json`. |
 | `No Chromedriver found` | Set `appium:chromedriverAutodownload: true`, as the samples do. |
 | An iOS Safari session fails to start on one iPhone ("none of them had pages", or "the device returned unexpected data while connecting") | That iPhone cannot start Safari right now. The samples ask the hub for another device automatically. To avoid it, run Safari tests on iOS 18 or later (filter with `mozark:options.device.osVersion`, or pin a device), and tell Mozark support which device it was. |
-| `quit()` raises an error | The session may already have ended on the server (a 404 `no such session`). The device is still released. Log the error and carry on with your teardown. If it answers 409 `SESSION_STOP_IN_PROGRESS`, send it again. |
+| `quit()` raises an error | The session may already have ended on the server (a 404 `no such session`). The device is still released. Log the error and carry on with your teardown. If it answers 409 `... is already being stopped by another request`, send it again. |
 | The session ends without an error from your test | The idle limit was reached (no WebDriver command for 15 minutes by default, or for your `appium:newCommandTimeout`, maximum 30 minutes), or the session ran for 2 hours. See [Session limits](sessions-and-limits.md). |
 
 ---

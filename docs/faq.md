@@ -11,7 +11,7 @@ No. Send the platform and your organization scope and the hub picks a free devic
 Use the filters in `mozark:options.device` (`brand`, `modelName`, `osVersion`, ...). To use an exact device, call `POST /devices/free`, copy its device ID and send it in `mozark:options.device.deviceIds` ([Choosing a device](choosing-a-device.md)).
 
 **How do I run tests in parallel?**
-Pin each worker to a different device: fetch the free devices before the run and give each worker one device ID in `mozark:options.device.deviceIds`. Run no more workers than the parallel sessions your plan allows: a start over the limit is refused with a 409 `Failed to start session`, and another device does not help ([When the slots are full](errors-and-troubleshooting.md#when-the-slots-are-full)).
+Pin each worker to a different device: fetch the free devices before the run and give each worker one device ID in `mozark:options.device.deviceIds`. Run no more workers than the parallel sessions your plan allows: a start over the limit is refused with a 409 `Failed to start session`, and another device does not help ([When the plan limit refuses a start](errors-and-troubleshooting.md#when-the-plan-limit-refuses-a-start)).
 
 **Can I use one session for several test cases?**
 Yes, as long as you have not called `quit()` and the session is not idle for longer than your idle limit ([Idle limit](sessions-and-limits.md#idle-limit)).
@@ -23,7 +23,7 @@ Yes. Send `captureAppProfile: true` and read the sample files after the session 
 They are uploaded after the session ends. Ask again a little later; the Android performance files can take up to about 15 minutes ([Files arrive after the session](session-options.md#files-arrive-after-the-session)).
 
 **Will the next session see my app or data?**
-No. After every session the device is reset: installed apps are removed and browser data and files are cleared ([After a session](sessions-and-limits.md#after-a-session)).
+Normally not. By default the device is reset after every session: installed apps are uninstalled, and browser data and files are cleared (on iOS, Safari and Files data on a best-effort basis; a device can be set up without cleanup) ([After a session](sessions-and-limits.md#after-a-session)).
 
 **How long can a session run?**
 Up to 2 hours, and it ends earlier when it is idle for longer than your idle limit ([Session limits](sessions-and-limits.md)).

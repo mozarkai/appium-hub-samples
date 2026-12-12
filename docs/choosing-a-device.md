@@ -55,7 +55,7 @@ The answer is `{ "count": N, "devices": [...] }`. Each row has `uuid` (the **dev
 
 - **`POST /devices`** lists every device of your organization, whatever its status. Add `"deviceStatus": "busy"` (or `"free"`, `"unavailable"`) to the body to list only those. A public device can be busy because of another organization, so the number of busy rows is not the number of sessions you run.
 - **`POST /devices/free`** asks for `free`, but it can still hold rows with `"deviceStatus": "unavailable"`: a device that looks free but whose host Mozark cannot reach right now. A session cannot start on it, and the hub never picks it itself. Keep only the rows where `deviceStatus` is `free`; the Python sample does.
-- Your parallel-session limit is a separate matter: see [When the slots are full](errors-and-troubleshooting.md#when-the-slots-are-full).
+- Your parallel-session limit is a separate matter: see [When the plan limit refuses a start](errors-and-troubleshooting.md#when-the-plan-limit-refuses-a-start).
 
 The **device ID** is the row's `uuid`. It is the only ID you need: send it in `mozark:options.device.deviceIds`. One ID in the list means exactly that device:
 

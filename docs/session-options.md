@@ -61,7 +61,7 @@ Besides the options above, some files are saved and uploaded **whatever options 
 
 - **Every screenshot you take through your Appium client** (`get_screenshot_as_png()` and the like): saved as `..._screenshot_<time>.png` and listed with the session's screenshots.
 - **Every page source you read** (`page_source`): saved as `..._source_<time>.txt`.
-- **Every log you read** (`get_log`): saved as `..._logs_<time>.logs`.
+- **Every log you read** (`get_log`): saved as `..._logs_<time>.logs`, or `..._se-logs_<time>.logs` when your client reads logs through `/se/log` (the Python client does).
 - **The Appium server log of the session:** `..._appium_output.log`.
 
 Keep this in mind when your test reads a page source or takes a screenshot in a loop: each call adds a file to the session.
@@ -99,7 +99,7 @@ Count on a session's files only **after the session has ended**, that is after `
 | `GET https://appium-hub.mozark.ai/assets/<session-id>/screenshots` | Screenshots |
 | `GET https://appium-hub.mozark.ai/assets/<session-id>?type=output&fileName=<file-name>` | One file by its exact name |
 
-Send the same credential as for the device list: the headers `X-Username` + `X-Api-Key`, or `Authorization: Bearer <your-token>`. The answer holds `data.files`, one entry per file with `fileName`, `url` (a download link) and `size`:
+Send the same credential as for the device list: the headers `X-Username` + `X-Api-Key`, or `Authorization: Bearer <your-token>`. The answer holds `data.list`, the file names of the session as a list of text. Add `?fileName=<name>` (and `type=output` or `type=screenshots`) to get one file: its answer holds `data.list.url`, a download link:
 
 ```python
 import requests
@@ -112,11 +112,11 @@ answer = requests.get(
     headers={"X-Username": "<your-account-email>", "X-Api-Key": "<your-api-key>"},
     timeout=60,
 )
-for item in answer.json()["data"]["files"]:
-    print(item["fileName"], item["size"])
+for name in answer.json()["data"]["list"]:
+    print(name)
 ```
 
-In Python, `MozarkClient.list_assets(session_id)` makes this call and `MozarkClient.wait_for_assets(session_id)` repeats it until files are listed, for up to 20 minutes. Pass `until_file_ending="_cpu.txt"` to wait for the Android performance files, which arrive last.
+In Python, `MozarkClient.list_assets(session_id)` makes this call (one dict with `fileName` per file) and `MozarkClient.wait_for_assets(session_id)` repeats it until files are listed, for up to 20 minutes. Pass `until_file_ending="_cpu.txt"` to wait for the Android performance files, which arrive last.
 
 File names start with the ID of the device (or of the webcam) that produced the file, followed by a time. Times in file names are the local time of the Mozark host the device is attached to. The one exception is the Appium server log, `<device ID>_<instance>_appium_output.log`, which has no time.
 
@@ -149,7 +149,7 @@ Things to know when you read them:
 - **Battery drain** is the change of the charge counter between samples. A device that is on power does not drain.
 - **Units are the device's own:** temperature in tenths of a degree Celsius, voltage in millivolts, charge counter in microampere-hours.
 - **A file can end before the session does.** If one measurement fails once, that file stops there, and nothing reports it. The other files go on.
-- **GPU timings are not included.** The frames file keeps the frame counts and the frame-time percentiles above, not the GPU timing tables.
+- **The frames file is a snapshot of 18 lines.** After each `Graphics info for pid` line the sample keeps 18 lines. Depending on the Android version this can include GPU percentile lines; the profile tables that follow are not included.
 - **There is no per-app or interval setting.** The samples cover the whole device at the rate above, and you cannot choose either.
 
 ### iOS
