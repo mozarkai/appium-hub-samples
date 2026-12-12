@@ -11,7 +11,7 @@ To connect a client you already use, these are the rules the samples follow:
 - **Hub URL:** [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub).
 - **Project ID:** send it as a query parameter on the new-session request only: `POST https://appium-hub.mozark.ai/wd/hub/session?projectId=<your-project-id>`.
 - **Credential:** an API key as `username` + `apiKey` in `mozark:options`, or a portal token as the `mozark:secret` capability.
-- **Organization scope:** `orgId`, `projectId` and (optionally) `appId` inside `mozark:options`. See [Organization scope](#organization-scope).
+- **Organization scope:** `orgId` and `projectId` (both required) and (optionally) `appId` inside `mozark:options`. See [Organization scope](#organization-scope).
 - **Where `mozark:options` goes:** in your main capabilities (`alwaysMatch` for a W3C client). Options inside `firstMatch` are ignored.
 
 ## The `?projectId` trap
@@ -29,9 +29,9 @@ Add the query parameter to the new-session request instead:
 
 ## Organization scope
 
-When a request names your `orgId`, the hub limits it to your organization's devices: only they are listed and booked. Always send `orgId`. Each listed device has `pool: "public"` or `pool: "private"`.
+Every request needs your `orgId`. The hub limits the request to your organization's devices: only they are listed and booked. Each listed device has `pool: "public"` or `pool: "private"`.
 
-- **Session start:** put `orgId`, `projectId` and `appId` in `mozark:options`. `appId` is optional; a blank `appId` is refused. Also send `projectId` as the `?projectId=` query on the new-session request (never in the hub URL); the samples do both.
+- **Session start:** put `orgId`, `projectId` and `appId` in `mozark:options`. `orgId` and `projectId` are required; `appId` is optional; a blank `appId` is refused. Also send `projectId` as the `?projectId=` query on the new-session request (never in the hub URL); the samples do both.
 - **Device lists:** `POST https://appium-hub.mozark.ai/devices` and `POST https://appium-hub.mozark.ai/devices/free` take a JSON body:
 
   ```json
