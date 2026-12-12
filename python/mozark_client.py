@@ -29,7 +29,7 @@ def _project_connection(hub_url: str, project_id: str):
 
     It also keeps the hub's refusal of that request (`last_refusal`: the HTTP status and
     the raw answer text). Appium clients raise only the message, but a few refusals are
-    told apart by what the answer body holds, such as a full slot quota (409).
+    told apart by what the answer body holds, such as a plan limit that refuses the start (409).
 
     This relies on `AppiumConnection._request` of Appium-Python-Client, which is why
     the version is pinned in requirements.txt. Upgrade both together and re-run a sample.
@@ -68,11 +68,12 @@ class SessionRequestRejectedError(RuntimeError):
     """The hub rejected the session request. Fix the request: asking again cannot help."""
 
 
-class ConcurrentSlotsFullError(RuntimeError):
-    """Every parallel session slot of the organization is in use.
+class PlanLimitReachedError(RuntimeError):
+    """The plan's limit refused the session start: all parallel slots in use, or no sessions
+    or session time left for the billing period.
 
-    Another device does not help and asking again at once does not either: wait until a
-    running session ends.
+    Another device does not help and asking again at once does not either. The message is the
+    refusal's own text.
     """
 
 
@@ -110,6 +111,11 @@ class MozarkSettings:
     def uses_api_key(self) -> bool:
         """True when MOZARK_USERNAME and MOZARK_API_KEY are both set; they win over the token."""
         return bool(self.username and self.api_key)
+
+    @property
+    def upload_uses_api_key(self) -> bool:
+        """True when uploads send the API key pair: no token is set."""
+        return not self.token and self.uses_api_key
 
     @property
     def auth_headers(self) -> Dict[str, str]:
@@ -185,8 +191,9 @@ class MozarkClient:
     _OFFLINE_MARKERS = ("not routable",)
     _AUTH_UNAVAILABLE_MARKER = "temporarily unavailable"
     # HTTP statuses of the hub's session-start answers (docs/errors-and-troubleshooting.md).
-    # 409 is "Failed to start session": a full slot quota (do not retry) or a host that could
-    # not start the session (retry). 423 is a busy device or no free match, and 503 says
+    # 409 is "Failed to start session": a plan limit (429 inside, do not retry), an access
+    # refusal (another 4xx inside, do not retry) or a host that could not start the session
+    # (retry). 423 is a busy device or no free match, and 503 says
     # nothing was started and to ask again after Retry-After. 400, 403 and 404 are request
     # problems.
     _HTTP_UNAUTHORIZED = 401
@@ -195,9 +202,11 @@ class MozarkClient:
     _HTTP_BUSY = 423
     _HTTP_SERVER_ERROR = 500
     _HTTP_UNAVAILABLE = 503
-    # The quota refusal rides inside the 409 body: details.response is the quota gate's own
-    # answer (statusCode 429, body.quota {currentUnits, effectiveLimit, ...}).
+    # The refusal rides inside the 409 body: details.response is the start gate's own answer.
+    # statusCode 429 is a plan limit (body.message says which, body.quota may hold the numbers);
+    # another 4xx, such as 403, is an access refusal.
     _QUOTA_REFUSED_STATUS = 429
+    _CLIENT_ERROR_STATUSES = range(400, 500)
     # Environment variables whose value is never echoed in an error.
     _SECRET_ENV_NAMES = frozenset({"MOZARK_API_KEY", "MOZARK_TOKEN", "MOZARK_USERNAME"})
 
@@ -410,7 +419,7 @@ class MozarkClient:
                 },
                 timeout=self._UPLOAD_TIMEOUT_SECONDS,
             )
-        self._raise_for_status(response, "upload app")
+        self._raise_for_status(response, "upload app", api_key=self.settings.upload_uses_api_key)
         file_id = self._json_body(response).get("fileId")
         if not file_id:
             raise RuntimeError(f"'upload app' failed: the file store answered without a fileId: {response.text[:300]}")
@@ -426,7 +435,7 @@ class MozarkClient:
             headers=self.settings.upload_headers,
             timeout=self._REQUEST_TIMEOUT_SECONDS,
         )
-        self._raise_for_status(response, "read file")
+        self._raise_for_status(response, "read file", api_key=self.settings.upload_uses_api_key)
         return self._json_body(response)
 
     def wait_until_resigned(self, file_id: str, timeout_seconds: int = _RESIGN_TIMEOUT_SECONDS) -> None:
@@ -473,8 +482,9 @@ class MozarkClient:
         the device could not start Appium (500 `unknown error`), or the service is
         briefly unavailable (503). Everything else (wrong credential, bad scope, unknown
         or inaccessible device, bad filter) is a request problem and raises at once.
-        A full slot quota (409 with the quota in its body) raises `ConcurrentSlotsFullError`
-        at once: wait for a running session to end instead.
+        A plan limit (409 with a 429 inside) raises `PlanLimitReachedError` at once, showing the
+        refusal's own message; an access refusal (409 with another 4xx inside) raises
+        `SessionRequestRejectedError`.
 
         - default: send `platform` + scope; each try lets the hub pick again.
         - `device_filters` / `device_ids`: narrow the hub's pick (default: the environment).
@@ -525,7 +535,8 @@ class MozarkClient:
         """The files of a finished session, from the hub's GET /assets/<session-id>/<kind>.
 
         `kind` is "outputs" (logs, recordings, performance samples, network logs) or
-        "screenshots". Each entry has `fileName`, `url` (a download link) and `size`.
+        "screenshots". Each entry is a dict with `fileName`. The hub's answer holds `data.list`,
+        file names as text; an answer with `data.files` as dicts is read too.
         Files are uploaded after the session ends, so a list made right after `quit()`
         can be empty or partial: see `wait_for_assets`. Same credential as the device list.
         """
@@ -538,8 +549,14 @@ class MozarkClient:
         )
         self._raise_for_status(response, f"list session {kind}", api_key=self.settings.uses_api_key)
         data = self._json_body(response).get("data") or {}
-        files = data.get("files") or data.get("list") or []
-        return [item for item in files if isinstance(item, dict)]
+        items = data.get("list") or data.get("files") or []
+        if not isinstance(items, list):
+            return []
+        return [
+            item if isinstance(item, dict) else {"fileName": str(item)}
+            for item in items
+            if isinstance(item, (dict, str))
+        ]
 
     def wait_for_assets(
         self,
@@ -569,7 +586,7 @@ class MozarkClient:
             time.sleep(self._ASSETS_POLL_SECONDS)
 
     def classify_start_error(self, error: Exception, refusal: Optional[Tuple[int, str]] = None) -> str:
-        """Sort a failed session start: 'unauthorized', 'request', 'slots_full',
+        """Sort a failed session start: 'unauthorized', 'request', 'plan_limit',
         'auth_unavailable', 'busy', 'offline' or 'device' (the device or its host could
         not start the session).
 
@@ -606,7 +623,7 @@ class MozarkClient:
         if status in self._HTTP_REQUEST_PROBLEMS:
             return "request"
         if status == self._HTTP_START_FAILED:
-            return "slots_full" if self._slots_full_details(body) is not None else "device"
+            return self._classify_start_failed(body)
         if status == self._HTTP_BUSY:
             return "busy"
         if status == self._HTTP_SERVER_ERROR:
@@ -616,39 +633,46 @@ class MozarkClient:
         return None
 
     @classmethod
-    def _slots_full_details(cls, body: str) -> Optional[Dict[str, Any]]:
-        """The quota numbers of a slots-full 409, an empty dict when it names none, else None.
+    def _classify_start_failed(cls, body: str) -> str:
+        """The kind of a 409: 'plan_limit', 'request' (an access refusal) or 'device'."""
+        status = (cls._start_refusal(body) or {}).get("statusCode")
+        if status == cls._QUOTA_REFUSED_STATUS:
+            return "plan_limit"
+        if isinstance(status, int) and status in cls._CLIENT_ERROR_STATUSES:
+            return "request"
+        return "device"
 
-        The answer's `details.response` is the quota gate's own answer: `statusCode` 429 and
-        `body.quota` with `currentUnits` (slots in use) and `effectiveLimit` (slots allowed).
-        """
+    @staticmethod
+    def _start_refusal(body: str) -> Optional[Dict[str, Any]]:
+        """The `details.response` of a 409 body (the start gate's own answer), else None."""
         try:
             answer = json.loads(body)
         except ValueError:
             return None
         details = answer.get("details") if isinstance(answer, dict) else None
         response = details.get("response") if isinstance(details, dict) else None
-        if not isinstance(response, dict) or response.get("statusCode") != cls._QUOTA_REFUSED_STATUS:
-            return None
-        quota = (response.get("body") or {}).get("quota") if isinstance(response.get("body"), dict) else None
-        return quota if isinstance(quota, dict) else {}
+        return response if isinstance(response, dict) else None
 
     @classmethod
-    def _slots_full_message(cls, body: str) -> str:
-        quota = cls._slots_full_details(body) or {}
-        in_use, limit = quota.get("currentUnits"), quota.get("effectiveLimit")
-        numbers = f" ({in_use} of {limit} in use)" if in_use is not None and limit is not None else ""
-        return (
-            f"All of your parallel session slots are in use{numbers}. Wait for a running session to end, "
-            "then start again. Another device does not help; see docs/errors-and-troubleshooting.md."
-        )
+    def _start_refusal_text(cls, body: str) -> str:
+        """The refusal's own message, verbatim, plus `quota` when it holds one."""
+        inner = (cls._start_refusal(body) or {}).get("body")
+        inner = inner if isinstance(inner, dict) else {}
+        text = str(inner.get("message") or "the start was refused")
+        quota = inner.get("quota")
+        return f"{text} (quota: {json.dumps(quota)})" if quota else text
 
     def _backoff_for(self, error: Exception, refusal: Optional[Tuple[int, str]] = None) -> int:
         """Log what happened and return the seconds to wait; raise when asking again cannot help."""
         kind = self.classify_start_error(error, refusal)
         first_line = self._safe_first_line(error, 160)
-        if kind == "slots_full":
-            raise ConcurrentSlotsFullError(self._slots_full_message(refusal[1] if refusal else "")) from error
+        if kind == "plan_limit" and refusal:
+            raise PlanLimitReachedError(
+                f"The plan limit refused the session start: {self._start_refusal_text(refusal[1])}. "
+                "Another device does not help; see docs/errors-and-troubleshooting.md."
+            ) from error
+        if kind == "request" and refusal and refusal[0] == self._HTTP_START_FAILED:
+            first_line = self._start_refusal_text(refusal[1])
         if kind == "unauthorized":
             raise PermissionError(
                 "401 on session start: "

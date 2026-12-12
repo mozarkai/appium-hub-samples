@@ -14,8 +14,8 @@ const AUTH_UNAVAILABLE_BACKOFF_MS = 5000;
 const NEW_COMMAND_TIMEOUT_SECONDS = 600;
 
 // HTTP statuses of the hub's session-start answers (docs/errors-and-troubleshooting.md).
-// 409 is "Failed to start session": a full slot quota (do not retry) or a host that could not
-// start the session (retry). 423 is a busy device or no free match, and 503 says nothing was
+// 409 is "Failed to start session": a plan limit (429 inside, do not retry), an access refusal
+// (another 4xx inside, do not retry) or a host that could not start the session (retry). 423 is a busy device or no free match, and 503 says nothing was
 // started and to ask again. 400, 403 and 404 are request problems.
 const HTTP_UNAUTHORIZED = 401;
 const HTTP_REQUEST_PROBLEMS = [400, 403, 404];
@@ -23,8 +23,9 @@ const HTTP_START_FAILED = 409;
 const HTTP_BUSY = 423;
 const HTTP_SERVER_ERROR = 500;
 const HTTP_UNAVAILABLE = 503;
-// The quota refusal rides inside the 409 body: details.response is the quota gate's own answer
-// (statusCode 429, body.quota { currentUnits, effectiveLimit, ... }).
+// The refusal rides inside the 409 body: details.response is the start gate's own answer.
+// statusCode 429 is a plan limit (body.message says which, body.quota may hold the numbers);
+// another 4xx, such as 403, is an access refusal.
 const QUOTA_REFUSED_STATUS = 429;
 
 // What a failed session start says, read from the hub's answer text. WebdriverIO shows the
@@ -70,9 +71,6 @@ function deviceFiltersFromEnv() {
   return filters;
 }
 
-// OPTIONAL. The organization's free Android devices, from the hub's POST /devices/free.
-// Not needed to start a session: by default the hub picks a free device itself.
-// Rows whose deviceParameters.deviceStatus is not "free" are left out.
 // First line of an error, cut to `limit`. Raw device data (e.g. a pairing record) is never shown.
 function safeFirstLine(message, limit) {
   const line = String(message).split("\n")[0];
@@ -82,6 +80,9 @@ function safeFirstLine(message, limit) {
   return line.slice(0, limit);
 }
 
+// OPTIONAL. The organization's free Android devices, from the hub's POST /devices/free.
+// Not needed to start a session: by default the hub picks a free device itself.
+// Rows whose deviceParameters.deviceStatus is not "free" are left out.
 async function listFreeAndroidDevices(cfg) {
   const response = await fetch(`${cfg.hubUrl}/devices/free`, {
     method: "POST",
@@ -108,17 +109,24 @@ async function listFreeAndroidDevices(cfg) {
 // The device ID is the row's uuid. Send it in mozark:options.device.deviceIds.
 const deviceId = (row) => row.uuid;
 
-// The quota numbers of a slots-full 409 body ({} when it names none), else undefined.
-function slotsFullDetails(body) {
-  const response = body?.details?.response;
-  if (!response || response.statusCode !== QUOTA_REFUSED_STATUS) return undefined;
-  return response.body?.quota ?? {};
+// What a 409 body says about the refusal: details.response is the start gate's own answer.
+function startRefusal(body) {
+  return body?.details?.response;
 }
 
-function slotsFullMessage(body) {
-  const { currentUnits, effectiveLimit } = slotsFullDetails(body) ?? {};
-  const numbers = currentUnits !== undefined && effectiveLimit !== undefined ? ` (${currentUnits} of ${effectiveLimit} in use)` : "";
-  return `All of your parallel session slots are in use${numbers}. Wait for a running session to end, then start again. Another device does not help; see docs/errors-and-troubleshooting.md.`;
+// The refusal's own message, verbatim, plus body.quota when it holds one.
+function startRefusalText(body) {
+  const inner = startRefusal(body)?.body;
+  const text = inner?.message || "the start was refused";
+  return inner?.quota ? `${text} (quota: ${JSON.stringify(inner.quota)})` : text;
+}
+
+// The kind of a 409: "plan_limit", "request" (an access refusal) or "device".
+function classifyStartFailed(body) {
+  const status = startRefusal(body)?.statusCode;
+  if (status === QUOTA_REFUSED_STATUS) return "plan_limit";
+  if (Number.isInteger(status) && status >= 400 && status < 500) return "request";
+  return "device";
 }
 
 // The kind the hub's HTTP status says, or undefined when the status does not decide.
@@ -127,7 +135,7 @@ function classifyRefusal(refusal) {
   const { status, body } = refusal;
   if (status === HTTP_UNAUTHORIZED) return "unauthorized";
   if (HTTP_REQUEST_PROBLEMS.includes(status)) return "request";
-  if (status === HTTP_START_FAILED) return slotsFullDetails(body) === undefined ? "device" : "slots_full";
+  if (status === HTTP_START_FAILED) return classifyStartFailed(body);
   if (status === HTTP_BUSY) return "busy";
   if (status === HTTP_SERVER_ERROR) return "device";
   if (status === HTTP_UNAVAILABLE) return AUTH_UNAVAILABLE_PATTERN.test(JSON.stringify(body)) ? "auth_unavailable" : "offline";
@@ -217,9 +225,13 @@ async function startSession(cfg, pinDeviceIds) {
     } catch (error) {
       lastError = error;
       const kind = classifyStartError(error, refusal);
-      const firstLine = safeFirstLine(error.message, 160);
+      const firstLine = refusal?.status === HTTP_START_FAILED && kind === "request"
+        ? startRefusalText(refusal.body)
+        : safeFirstLine(error.message, 160);
       if (kind === "unauthorized") throw new Error(unauthorizedMessage(cfg));
-      if (kind === "slots_full") throw new Error(slotsFullMessage(refusal.body));
+      if (kind === "plan_limit") {
+        throw new Error(`The plan limit refused the session start: ${startRefusalText(refusal.body)}. Another device does not help; see docs/errors-and-troubleshooting.md.`);
+      }
       if (kind === "request") {
         throw new Error(`Session request rejected: ${firstLine}. This is a request problem, not a device problem; see docs/errors-and-troubleshooting.md.`);
       }

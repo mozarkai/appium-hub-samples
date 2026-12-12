@@ -64,7 +64,7 @@ def main() -> None:
     if not any(str(item.get("fileName", "")).endswith("_cpu.txt") for item in outputs):
         logger.warning("The performance files are not listed yet. Ask again later, or open the session in the portal.")
     for item in outputs:
-        logger.info("  %s (%s bytes)", item.get("fileName"), item.get("size"))
+        logger.info("  %s", item.get("fileName"))
     screenshots = client.list_assets(session_id, "screenshots")
     logger.info("%d output file(s), %d screenshot(s)", len(outputs), len(screenshots))
 
