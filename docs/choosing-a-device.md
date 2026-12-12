@@ -52,6 +52,7 @@ The answer is `{ "count": N, "devices": [...] }`. Each row has `uuid` (the **dev
 | `free` | The device can take a session now. |
 | `busy` | A session is running on it. |
 | `unavailable` | The device cannot take a session: it is offline, Mozark cannot reach the host it is attached to, or it is being reset after a session ([After a session](sessions-and-limits.md#after-a-session)). |
+| `MARK_FREE` | A session has just ended and the device is being released. Treat it as not free yet; it turns `free` shortly after. |
 
 - **`POST /devices`** lists every device of your organization, whatever its status. Add `"deviceStatus": "busy"` (or `"free"`, `"unavailable"`) to the body to list only those. A public device can be busy because of another organization, so the number of busy rows is not the number of sessions you run.
 - **`POST /devices/free`** asks for `free`, but it can still hold rows with `"deviceStatus": "unavailable"`: a device that looks free but whose host Mozark cannot reach right now. A session cannot start on it, and the hub never picks it itself. Keep only the rows where `deviceStatus` is `free`; the Python sample does.

@@ -76,6 +76,7 @@ The hub runs Appium sessions on **Android, iOS, webOS (LG) and Tizen (Samsung)**
 | Samsung Tizen | `tizen` | `TizenTV` | `TizenTV` |
 
 - **Phone options do nothing on a TV.** Screen recording, screenshots, device logs, network logs and performance capture are skipped for a TV session. The session still starts.
+- **A TV can carry a default app.** Some TVs are set up to launch an app when a session starts. If that app cannot launch, the start fails with a 500. Send your own `appium:appPackage` (or the app capability your TV driver uses) to override it.
 - **A TV is seen through its webcam.** Use the webcam options above, on a TV that has a webcam.
 - **Tizen refuses Appium screenshots by default.** `get_screenshot_as_png()`, element screenshots and page-to-PDF calls answer with an error on a Tizen TV, because a screenshot can freeze the TV's connection and end the session. Use `captureWebcamScreenShots` instead. webOS TVs are not affected.
 
@@ -99,7 +100,7 @@ Count on a session's files only **after the session has ended**, that is after `
 | `GET https://appium-hub.mozark.ai/assets/<session-id>/screenshots` | Screenshots |
 | `GET https://appium-hub.mozark.ai/assets/<session-id>?type=output&fileName=<file-name>` | One file by its exact name |
 
-Send the same credential as for the device list: the headers `X-Username` + `X-Api-Key`, or `Authorization: Bearer <your-token>`. The answer holds `data.list`, the file names of the session as a list of text. Add `?fileName=<name>` (and `type=output` or `type=screenshots`) to get one file: its answer holds `data.list.url`, a download link:
+Send the same credential as for the device list: the headers `X-Username` + `X-Api-Key`, or `Authorization: Bearer <your-token>`. The answer holds `data.list`, the file names of the session as a list of text. Add `?fileName=<name>` (and `type=output` or `type=screenshots`) to get one file: its answer holds `data.list.url`, a download link. `type` must be one of those two: any other value still returns a link, but the download fails:
 
 ```python
 import requests
