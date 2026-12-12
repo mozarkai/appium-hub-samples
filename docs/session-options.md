@@ -75,7 +75,7 @@ The hub runs Appium sessions on **Android, iOS, webOS (LG) and Tizen (Samsung)**
 | LG webOS | `webos` | `LGTV` | `webOS` | `appium:appId`: the ID of an app on the TV |
 | Samsung Tizen | `tizen` | `TizenTV` | `TizenTV` | `appium:appPackage`: the ID of an app on the TV |
 
-- **Always name the app.** A TV session must say which app to open. Without it, the TV may open an app it was set up with, or the start fails with a 500 after the TV was booked.
+- **Always name the app.** A TV session must say which app to open, with the app capability in the table above.
 - **Phone options do nothing on a TV.** Screen recording, screenshots, device logs, network logs and performance capture are skipped for a TV session. The session still starts.
 - **A TV is seen through its webcam.** Use the webcam options above, on a TV that has a webcam.
 - **Tizen refuses Appium screenshots by default.** `get_screenshot_as_png()`, element screenshots and page-to-PDF calls answer with an error on a Tizen TV, because a screenshot can freeze the TV's connection and end the session. Use `captureWebcamScreenShots` instead. webOS TVs are not affected.
