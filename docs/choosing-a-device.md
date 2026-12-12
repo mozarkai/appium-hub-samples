@@ -98,7 +98,7 @@ The hub runs sessions on four platforms. Ask for one with `mozark:options.device
 | LG webOS | `webos` | `LGTV` |
 | Samsung Tizen | `tizen` | `TizenTV` |
 
-`platformName` is read first, then `appium:platformName`, then `device.platform`. Any other name is refused with a 400 that lists the accepted names. Mac, Windows and Linux machines are not available through the hub. TVs have their own rules: see [TVs](session-options.md#platforms-and-tvs).
+`platformName` is read first, then `appium:platformName`, then `device.platform`. Any other name is refused with a 400 that lists the accepted names. Mac, Windows and Linux machines are not available through the hub. TVs have their own rules, and a TV session must name its app: see [TVs](session-options.md#platforms-and-tvs).
 
 Other filters are matched exactly, so copy `brand` and `modelName` from a row of the device list.
 

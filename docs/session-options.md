@@ -70,13 +70,13 @@ Keep this in mind when your test reads a page source or takes a screenshot in a 
 
 The hub runs Appium sessions on **Android, iOS, webOS (LG) and Tizen (Samsung)** devices. No other platform is available. The TVs are asked for with the device platform:
 
-| TV | `mozark:options.device.platform` | `platformName` | `appium:automationName` |
-|---|---|---|---|
-| LG webOS | `webos` | `LGTV` | `webOS` |
-| Samsung Tizen | `tizen` | `TizenTV` | `TizenTV` |
+| TV | `mozark:options.device.platform` | `platformName` | `appium:automationName` | App (required) |
+|---|---|---|---|---|
+| LG webOS | `webos` | `LGTV` | `webOS` | `appium:appId`: the ID of an app on the TV |
+| Samsung Tizen | `tizen` | `TizenTV` | `TizenTV` | `appium:appPackage`: the ID of an app on the TV |
 
+- **Always name the app.** A TV session must say which app to open. Without it, the TV may open an app it was set up with, or the start fails with a 500 after the TV was booked.
 - **Phone options do nothing on a TV.** Screen recording, screenshots, device logs, network logs and performance capture are skipped for a TV session. The session still starts.
-- **A TV can carry a default app.** Some TVs are set up to launch an app when a session starts. If that app cannot launch, the start fails with a 500. Send your own `appium:appPackage` (or the app capability your TV driver uses) to override it.
 - **A TV is seen through its webcam.** Use the webcam options above, on a TV that has a webcam.
 - **Tizen refuses Appium screenshots by default.** `get_screenshot_as_png()`, element screenshots and page-to-PDF calls answer with an error on a Tizen TV, because a screenshot can freeze the TV's connection and end the session. Use `captureWebcamScreenShots` instead. webOS TVs are not affected.
 
