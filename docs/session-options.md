@@ -143,6 +143,8 @@ The time is the local time of the Mozark host the device is attached to, to the 
 | `_network.txt` | `dumpsys netstats detail` | Bytes received and sent per app (by Android UID) |
 | `_graphics_frames.txt` | `dumpsys gfxinfo` | Per process: total frames rendered, janky frames, frame-time percentiles (50th, 90th, 95th, 99th), missed VSync and slow UI thread counts |
 
+You may also see `.csv` files with similar names (for example `_battery.csv`, `_network.csv`, `_graphics_frames.csv`, `_cpu_old.csv`). Which ones appear varies from session to session. Read the five `.txt` files above; the `.csv` files are not described here.
+
 Things to know when you read them:
 
 - **Network and frame counters are running totals.** Subtract one sample from the next to get the traffic or frames in between.
@@ -158,6 +160,7 @@ Things to know when you read them:
 |---|---|
 | `_pcap_capture.pcap` | A packet capture of the device's network traffic, in the classic libpcap format. It holds the first 10,000 packets of the session. |
 | `_graphic_frames.txt` | Graphics samples from the device, one per line. **Only on iOS versions below 17**; on iOS 17 and later this file is not produced. |
+| `_csv_capture.csv` | A CSV file that also arrives for iOS sessions. Its columns are not described here. |
 
 CPU, memory and battery are not sampled on iOS.
 
@@ -188,7 +191,7 @@ Some devices have a webcam pointed at their screen. The webcam options work **on
 
 ## Appium's own performance commands
 
-Appium has its own performance commands: on Android `mobile: getPerformanceData` and `mobile: getPerformanceDataTypes`, on iOS `mobile: startPerfRecord` and `mobile: stopPerfRecord`. The hub passes them to the device's Appium like any other command. We have **not yet validated them end to end on Mozark devices**, so test them on your own device before you rely on them. The [limits on a command](sessions-and-limits.md#limits-on-a-command) apply. For measurements that are known to work, use `captureAppProfile` above.
+Appium has its own performance commands: on Android `mobile: getPerformanceData` and `mobile: getPerformanceDataTypes`, on iOS `mobile: startPerfRecord` and `mobile: stopPerfRecord`. The hub passes them to the device's Appium like any other command. We have run them on one Android 13 device and one iOS 18.7 device; other OS versions are not checked, so test them on your own device before you rely on them. The [limits on a command](sessions-and-limits.md#limits-on-a-command) apply. For measurements that are known to work, use `captureAppProfile` above.
 
 ---
 
