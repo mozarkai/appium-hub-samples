@@ -83,7 +83,7 @@ Sample quick starts: [python/README.md](python/README.md), [javascript/README.md
 
 ## Support
 
-Contact Mozark support at **sahil@mozark.ai**. To help us answer quickly, include:
+Contact Mozark support at **support@mozark.ai**. To help us answer quickly, include:
 
 - the session ID (printed by the samples at the end of each run),
 - the time of the run and your time zone,

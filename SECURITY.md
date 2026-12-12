@@ -2,7 +2,7 @@
 
 ## Reporting a vulnerability
 
-Report a security issue in these samples, the Appium hub or the Mozark portal **privately**, by email to Mozark support at **sahil@mozark.ai**. Please do not open a public GitHub issue or pull request for it.
+Report a security issue in these samples, the Appium hub or the Mozark portal **privately**, by email to Mozark support at **support@mozark.ai**. Please do not open a public GitHub issue or pull request for it.
 
 Include what you found, how to reproduce it and what it affects. We will acknowledge your report and keep you updated while we fix it.
 
