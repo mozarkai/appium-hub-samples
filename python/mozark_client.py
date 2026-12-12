@@ -4,13 +4,14 @@ Every endpoint and capability used here is described in ../docs/ (start at ../RE
 The credential (API key, or token) is read from the environment and is never printed or logged.
 """
 
+import json
 import logging
 import os
 import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 from dotenv import load_dotenv
@@ -26,6 +27,10 @@ def _project_connection(hub_url: str, project_id: str):
     The hub reads `projectId` from the query string of `POST /wd/hub/session`.
     Every other command is routed by its session id, so it needs no query.
 
+    It also keeps the hub's refusal of that request (`last_refusal`: the HTTP status and
+    the raw answer text). Appium clients raise only the message, but a few refusals are
+    told apart by what the answer body holds, such as a full slot quota (409).
+
     This relies on `AppiumConnection._request` of Appium-Python-Client, which is why
     the version is pinned in requirements.txt. Upgrade both together and re-run a sample.
     """
@@ -34,10 +39,19 @@ def _project_connection(hub_url: str, project_id: str):
     from appium.webdriver.appium_connection import AppiumConnection
 
     class _ProjectConnection(AppiumConnection):
+        last_refusal: Optional[Tuple[int, str]] = None
+
         def _request(self, method, url, body=None):
-            if method == "POST" and url.rstrip("/").endswith("/session"):
+            is_new_session = method == "POST" and url.rstrip("/").endswith("/session")
+            if is_new_session:
                 url = f"{url}?projectId={quote(project_id)}"
-            return super()._request(method, url, body=body)
+                self.last_refusal = None
+            result = super()._request(method, url, body=body)
+            if is_new_session and isinstance(result, dict):
+                status = result.get("status")
+                if isinstance(status, int) and status >= 400:
+                    self.last_refusal = (status, str(result.get("value")))
+            return result
 
     return _ProjectConnection(hub_url, keep_alive=True)
 
@@ -52,6 +66,14 @@ class NoFreeDeviceError(RuntimeError):
 
 class SessionRequestRejectedError(RuntimeError):
     """The hub rejected the session request. Fix the request: asking again cannot help."""
+
+
+class ConcurrentSlotsFullError(RuntimeError):
+    """Every parallel session slot of the organization is in use.
+
+    Another device does not help and asking again at once does not either: wait until a
+    running session ends.
+    """
 
 
 @dataclass(frozen=True)
@@ -98,16 +120,18 @@ class MozarkSettings:
 
     @property
     def upload_headers(self) -> Dict[str, str]:
-        """Credential headers for the file store: always the Bearer token.
+        """Credential headers for the file store: the Bearer token when one is set, else the API key pair.
 
-        The file store refuses the API key headers (HTTP 401), so uploads need the token.
+        The file store accepts either. A token wins when both are set.
         """
-        if not self.token:
-            raise MozarkConfigError(
-                "App upload uses the portal token. Set MOZARK_TOKEN "
-                "(Appium Testing > Quick Start > Authentication); the file store does not accept the API key."
-            )
-        return {"Authorization": f"Bearer {self.token}"}
+        if self.token:
+            return {"Authorization": f"Bearer {self.token}"}
+        if self.uses_api_key:
+            return {"X-Username": str(self.username), "X-Api-Key": str(self.api_key)}
+        raise MozarkConfigError(
+            "App upload needs a credential. Set MOZARK_USERNAME + MOZARK_API_KEY, or MOZARK_TOKEN "
+            "(Appium Testing > Quick Start > Authentication)."
+        )
 
     def __repr__(self) -> str:
         # Never show the token or the API key.
@@ -138,9 +162,10 @@ class MozarkClient:
     # The default is 15 min and the maximum 30 min. Set it explicitly.
     _NEW_COMMAND_TIMEOUT_SECONDS = 600
     _BACKOFF_SECONDS = 15
-    # Session files are uploaded after the session ends. We ask for up to 5 min, every 15 s.
-    _ASSETS_TIMEOUT_SECONDS = 300
-    _ASSETS_POLL_SECONDS = 15
+    # Session files are uploaded after the session ends. The Android performance samples
+    # come last, within about 15 min, so we ask for up to 20 min, every 30 s.
+    _ASSETS_TIMEOUT_SECONDS = 1200
+    _ASSETS_POLL_SECONDS = 30
     _ASSET_KINDS = frozenset({"outputs", "screenshots"})
     _AUTH_UNAVAILABLE_BACKOFF_SECONDS = 5
     # The file store can answer an error as HTTP 200 with a small JSON body
@@ -159,6 +184,20 @@ class MozarkClient:
     _BUSY_MARKERS = ("is not available (status", "Failed to acquire a free device")
     _OFFLINE_MARKERS = ("not routable",)
     _AUTH_UNAVAILABLE_MARKER = "temporarily unavailable"
+    # HTTP statuses of the hub's session-start answers (docs/errors-and-troubleshooting.md).
+    # 409 is "Failed to start session": a full slot quota (do not retry) or a host that could
+    # not start the session (retry). 423 is a busy device or no free match, and 503 says
+    # nothing was started and to ask again after Retry-After. 400, 403 and 404 are request
+    # problems.
+    _HTTP_UNAUTHORIZED = 401
+    _HTTP_REQUEST_PROBLEMS = (400, 403, 404)
+    _HTTP_START_FAILED = 409
+    _HTTP_BUSY = 423
+    _HTTP_SERVER_ERROR = 500
+    _HTTP_UNAVAILABLE = 503
+    # The quota refusal rides inside the 409 body: details.response is the quota gate's own
+    # answer (statusCode 429, body.quota {currentUnits, effectiveLimit, ...}).
+    _QUOTA_REFUSED_STATUS = 429
     # Environment variables whose value is never echoed in an error.
     _SECRET_ENV_NAMES = frozenset({"MOZARK_API_KEY", "MOZARK_TOKEN", "MOZARK_USERNAME"})
 
@@ -429,11 +468,13 @@ class MozarkClient:
     ):
         """Create a session. By default the hub picks a free device of your organization.
 
-        Asked again, up to `max_attempts` times, only when the answer says the device
-        is the problem: the device is busy, offline, could not start Appium (HTTP 500
-        `unknown error`), or the service is briefly unavailable (503, retry after 5 s).
-        Everything else (wrong credential, bad scope, unknown or inaccessible device,
-        bad filter) is a request problem and raises at once.
+        Asked again, up to `max_attempts` times, only when the answer says a later try
+        can work: the device is busy (423), the host could not start the session (409),
+        the device could not start Appium (500 `unknown error`), or the service is
+        briefly unavailable (503). Everything else (wrong credential, bad scope, unknown
+        or inaccessible device, bad filter) is a request problem and raises at once.
+        A full slot quota (409 with the quota in its body) raises `ConcurrentSlotsFullError`
+        at once: wait for a running session to end instead.
 
         - default: send `platform` + scope; each try lets the hub pick again.
         - `device_filters` / `device_ids`: narrow the hub's pick (default: the environment).
@@ -461,12 +502,12 @@ class MozarkClient:
                 session_options=session_options,
             )
             options = AppiumOptions().load_capabilities(self.with_credential(caps))
+            connection = _project_connection(self.settings.wd_hub_url, self.settings.project_id)
             try:
-                connection = _project_connection(self.settings.wd_hub_url, self.settings.project_id)
                 driver = webdriver.Remote(command_executor=connection, options=options)
             except WebDriverException as error:
                 last_error = error
-                backoff = self._backoff_for(error)
+                backoff = self._backoff_for(error, connection.last_refusal)
                 if attempt < len(targets):
                     time.sleep(backoff)
                 continue
@@ -506,25 +547,38 @@ class MozarkClient:
         kind: str = "outputs",
         *,
         timeout_seconds: int = _ASSETS_TIMEOUT_SECONDS,
+        until_file_ending: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """Ask for the session's files until some are listed, or `timeout_seconds` pass.
 
         Returns the files listed so far (an empty list after the timeout). More files can
-        still arrive after the first ones: a long recording uploads last.
+        still arrive after the first ones: a long recording uploads last, and the Android
+        performance samples come up to about 15 minutes after the session ends (hence the
+        20 minute default). With `until_file_ending` (such as "_cpu.txt") it keeps asking
+        until a file whose name ends with it is listed, so a partial list is not returned.
         """
         deadline = time.monotonic() + timeout_seconds
         while True:
             files = self.list_assets(session_id, kind)
-            if files or time.monotonic() >= deadline:
+            ready = bool(files) and (
+                until_file_ending is None
+                or any(str(item.get("fileName", "")).endswith(until_file_ending) for item in files)
+            )
+            if ready or time.monotonic() >= deadline:
                 return files
             time.sleep(self._ASSETS_POLL_SECONDS)
 
-    def classify_start_error(self, error: Exception) -> str:
-        """Sort a failed session start: 'unauthorized', 'request', 'auth_unavailable',
-        'busy', 'offline' or 'device' (the device could not start Appium).
+    def classify_start_error(self, error: Exception, refusal: Optional[Tuple[int, str]] = None) -> str:
+        """Sort a failed session start: 'unauthorized', 'request', 'slots_full',
+        'auth_unavailable', 'busy', 'offline' or 'device' (the device or its host could
+        not start the session).
 
-        Only the last four are retried.
+        Only the last four are retried. `refusal` is the hub's HTTP status and raw answer
+        (`_project_connection`); without it the answer's message text decides.
         """
+        by_status = self._classify_refusal(refusal)
+        if by_status:
+            return by_status
         text = str(error)
         if self._UNAUTHORIZED_PATTERN.search(text):
             return "unauthorized"
@@ -542,10 +596,59 @@ class MozarkClient:
             return "device"
         return "request"
 
-    def _backoff_for(self, error: Exception) -> int:
+    def _classify_refusal(self, refusal: Optional[Tuple[int, str]]) -> Optional[str]:
+        """The kind a refusal's HTTP status says, or None when the status does not decide."""
+        if refusal is None:
+            return None
+        status, body = refusal
+        if status == self._HTTP_UNAUTHORIZED:
+            return "unauthorized"
+        if status in self._HTTP_REQUEST_PROBLEMS:
+            return "request"
+        if status == self._HTTP_START_FAILED:
+            return "slots_full" if self._slots_full_details(body) is not None else "device"
+        if status == self._HTTP_BUSY:
+            return "busy"
+        if status == self._HTTP_SERVER_ERROR:
+            return "device"
+        if status == self._HTTP_UNAVAILABLE:
+            return "auth_unavailable" if self._AUTH_UNAVAILABLE_MARKER in body else "offline"
+        return None
+
+    @classmethod
+    def _slots_full_details(cls, body: str) -> Optional[Dict[str, Any]]:
+        """The quota numbers of a slots-full 409, an empty dict when it names none, else None.
+
+        The answer's `details.response` is the quota gate's own answer: `statusCode` 429 and
+        `body.quota` with `currentUnits` (slots in use) and `effectiveLimit` (slots allowed).
+        """
+        try:
+            answer = json.loads(body)
+        except ValueError:
+            return None
+        details = answer.get("details") if isinstance(answer, dict) else None
+        response = details.get("response") if isinstance(details, dict) else None
+        if not isinstance(response, dict) or response.get("statusCode") != cls._QUOTA_REFUSED_STATUS:
+            return None
+        quota = (response.get("body") or {}).get("quota") if isinstance(response.get("body"), dict) else None
+        return quota if isinstance(quota, dict) else {}
+
+    @classmethod
+    def _slots_full_message(cls, body: str) -> str:
+        quota = cls._slots_full_details(body) or {}
+        in_use, limit = quota.get("currentUnits"), quota.get("effectiveLimit")
+        numbers = f" ({in_use} of {limit} in use)" if in_use is not None and limit is not None else ""
+        return (
+            f"All of your parallel session slots are in use{numbers}. Wait for a running session to end, "
+            "then start again. Another device does not help; see docs/errors-and-troubleshooting.md."
+        )
+
+    def _backoff_for(self, error: Exception, refusal: Optional[Tuple[int, str]] = None) -> int:
         """Log what happened and return the seconds to wait; raise when asking again cannot help."""
-        kind = self.classify_start_error(error)
+        kind = self.classify_start_error(error, refusal)
         first_line = self._safe_first_line(error, 160)
+        if kind == "slots_full":
+            raise ConcurrentSlotsFullError(self._slots_full_message(refusal[1] if refusal else "")) from error
         if kind == "unauthorized":
             raise PermissionError(
                 "401 on session start: "
@@ -566,9 +669,9 @@ class MozarkClient:
         if kind == "busy":
             logger.warning("No free device matched (HTTP 423, the device is busy); retrying")
         elif kind == "offline":
-            logger.warning("The chosen device is offline (HTTP 503); retrying")
+            logger.warning("The hub could not reach a device host (HTTP 503); retrying")
         else:
-            logger.warning("The device could not start an Appium session (%s); retrying on another device", first_line)
+            logger.warning("The device or its host could not start the session (%s); retrying on another device", first_line)
         return self._BACKOFF_SECONDS
 
     @staticmethod

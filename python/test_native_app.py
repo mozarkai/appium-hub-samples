@@ -1,6 +1,6 @@
 """Native app smoke test: upload an .apk or .ipa, start a session with it, check it opened.
 
-Needs MOZARK_APP_FILE and MOZARK_TOKEN in .env. The platform follows the file:
+Needs MOZARK_APP_FILE in .env, next to your credential. The platform follows the file:
 .apk runs on Android, .ipa on iOS. An .ipa is re-signed by Mozark after the upload;
 `upload_app` waits until it is re-signed (docs/apps-and-uploads.md). The session
 installs the app through `appium:app = mzfile://<fileId>`. The test checks that the

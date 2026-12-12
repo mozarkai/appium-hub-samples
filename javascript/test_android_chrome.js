@@ -13,6 +13,20 @@ const AUTH_UNAVAILABLE_BACKOFF_MS = 5000;
 // Idle limit in seconds (default 15 min, maximum 30 min). Set it explicitly.
 const NEW_COMMAND_TIMEOUT_SECONDS = 600;
 
+// HTTP statuses of the hub's session-start answers (docs/errors-and-troubleshooting.md).
+// 409 is "Failed to start session": a full slot quota (do not retry) or a host that could not
+// start the session (retry). 423 is a busy device or no free match, and 503 says nothing was
+// started and to ask again. 400, 403 and 404 are request problems.
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_REQUEST_PROBLEMS = [400, 403, 404];
+const HTTP_START_FAILED = 409;
+const HTTP_BUSY = 423;
+const HTTP_SERVER_ERROR = 500;
+const HTTP_UNAVAILABLE = 503;
+// The quota refusal rides inside the 409 body: details.response is the quota gate's own answer
+// (statusCode 429, body.quota { currentUnits, effectiveLimit, ... }).
+const QUOTA_REFUSED_STATUS = 429;
+
 // What a failed session start says, read from the hub's answer text. WebdriverIO shows the
 // message only, not the hub's error code, so each answer is matched on its message.
 const UNAUTHORIZED_PATTERN = /Unauthori[sz]ed/;
@@ -94,8 +108,37 @@ async function listFreeAndroidDevices(cfg) {
 // The device ID is the row's uuid. Send it in mozark:options.device.deviceIds.
 const deviceId = (row) => row.uuid;
 
-// Sorts a failed start. Only busy, offline, auth_unavailable and device are retried.
-function classifyStartError(error) {
+// The quota numbers of a slots-full 409 body ({} when it names none), else undefined.
+function slotsFullDetails(body) {
+  const response = body?.details?.response;
+  if (!response || response.statusCode !== QUOTA_REFUSED_STATUS) return undefined;
+  return response.body?.quota ?? {};
+}
+
+function slotsFullMessage(body) {
+  const { currentUnits, effectiveLimit } = slotsFullDetails(body) ?? {};
+  const numbers = currentUnits !== undefined && effectiveLimit !== undefined ? ` (${currentUnits} of ${effectiveLimit} in use)` : "";
+  return `All of your parallel session slots are in use${numbers}. Wait for a running session to end, then start again. Another device does not help; see docs/errors-and-troubleshooting.md.`;
+}
+
+// The kind the hub's HTTP status says, or undefined when the status does not decide.
+function classifyRefusal(refusal) {
+  if (!refusal) return undefined;
+  const { status, body } = refusal;
+  if (status === HTTP_UNAUTHORIZED) return "unauthorized";
+  if (HTTP_REQUEST_PROBLEMS.includes(status)) return "request";
+  if (status === HTTP_START_FAILED) return slotsFullDetails(body) === undefined ? "device" : "slots_full";
+  if (status === HTTP_BUSY) return "busy";
+  if (status === HTTP_SERVER_ERROR) return "device";
+  if (status === HTTP_UNAVAILABLE) return AUTH_UNAVAILABLE_PATTERN.test(JSON.stringify(body)) ? "auth_unavailable" : "offline";
+  return undefined;
+}
+
+// Sorts a failed start. Only busy, offline, auth_unavailable and device are retried. `refusal` is
+// the hub's HTTP status and answer; without it the answer's message text decides.
+function classifyStartError(error, refusal) {
+  const byStatus = classifyRefusal(refusal);
+  if (byStatus) return byStatus;
   const text = String(error.message);
   if (UNAUTHORIZED_PATTERN.test(text)) return "unauthorized";
   if (REQUEST_PROBLEM_PATTERN.test(text)) return "request";
@@ -104,6 +147,16 @@ function classifyStartError(error) {
   if (OFFLINE_PATTERN.test(text)) return "offline";
   if (DEVICE_ERROR_PATTERN.test(text) || DEVICE_ERROR_PATTERN.test(String(error.name))) return "device";
   return "request";
+}
+
+// MOZARK_SESSION_OPTIONS="captureAppProfile,captureNetworkLogs" turns those session options on
+// (docs/session-options.md), next to the three recording options this sample always sends.
+function sessionOptionsFromEnv() {
+  const options = {};
+  for (const name of (process.env.MOZARK_SESSION_OPTIONS || "").split(",")) {
+    if (name.trim()) options[name.trim()] = true;
+  }
+  return options;
 }
 
 async function startSession(cfg, pinDeviceIds) {
@@ -118,6 +171,8 @@ async function startSession(cfg, pinDeviceIds) {
     // One device ID in deviceIds means exactly that device.
     if (pinDeviceId) device.deviceIds = [pinDeviceId];
     else if (cfg.deviceIds.length) device.deviceIds = cfg.deviceIds;
+    // The hub's refusal of the new-session request (status and answer), kept for the classification.
+    let refusal;
     try {
       const driver = await remote({
         protocol: hub.protocol.replace(":", ""),
@@ -130,6 +185,10 @@ async function startSession(cfg, pinDeviceIds) {
         logLevel: "warn",
         // WebdriverIO asks again up to 3 times by default. This sample decides itself.
         connectionRetryCount: 0,
+        transformResponse: (response) => {
+          if (response.statusCode >= 400) refusal = { status: response.statusCode, body: response.body };
+          return response;
+        },
         capabilities: {
           platformName: "Android",
           "appium:automationName": "UiAutomator2",
@@ -149,6 +208,7 @@ async function startSession(cfg, pinDeviceIds) {
               recordDeviceScreen: true,
               captureDeviceScreenShots: true,
               captureDeviceLogs: true,
+              ...cfg.sessionOptions,
             },
           },
         },
@@ -156,9 +216,10 @@ async function startSession(cfg, pinDeviceIds) {
       return driver;
     } catch (error) {
       lastError = error;
-      const kind = classifyStartError(error);
+      const kind = classifyStartError(error, refusal);
       const firstLine = safeFirstLine(error.message, 160);
       if (kind === "unauthorized") throw new Error(unauthorizedMessage(cfg));
+      if (kind === "slots_full") throw new Error(slotsFullMessage(refusal.body));
       if (kind === "request") {
         throw new Error(`Session request rejected: ${firstLine}. This is a request problem, not a device problem; see docs/errors-and-troubleshooting.md.`);
       }
@@ -167,8 +228,8 @@ async function startSession(cfg, pinDeviceIds) {
         console.warn("The service is briefly unavailable (HTTP 503); retrying in 5 s");
         backoffMs = AUTH_UNAVAILABLE_BACKOFF_MS;
       } else if (kind === "busy") console.warn("No free device matched (HTTP 423, the device is busy); retrying");
-      else if (kind === "offline") console.warn("The chosen device is offline (HTTP 503); retrying");
-      else console.warn(`The device could not start an Appium session (${firstLine}); retrying on another device`);
+      else if (kind === "offline") console.warn("The hub could not reach a device host (HTTP 503); retrying");
+      else console.warn(`The device or its host could not start the session (${firstLine}); retrying on another device`);
       if (index < targets.length - 1) await new Promise((resolve) => setTimeout(resolve, backoffMs));
     }
   }
@@ -198,6 +259,7 @@ async function main() {
   }
 
   cfg.deviceFilters = deviceFiltersFromEnv();
+  cfg.sessionOptions = sessionOptionsFromEnv();
   cfg.deviceIds = (process.env.MOZARK_DEVICE_IDS || "").split(",").map((v) => v.trim()).filter(Boolean);
 
   // Default: no device call, the hub picks. Optional: list and pin.

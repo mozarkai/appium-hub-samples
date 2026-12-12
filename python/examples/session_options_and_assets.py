@@ -22,7 +22,7 @@ logger = logging.getLogger("session_options_and_assets")
 
 PLATFORM = "android"
 TARGET_URL = "https://www.wikipedia.org/"
-# Time to collect some performance samples (one every 2 to 4 s).
+# Time to collect some performance samples (one about every 2 s plus the time the command takes).
 WATCH_SECONDS = 60
 # Send a command more often than the idle limit while waiting.
 KEEP_ALIVE_SECONDS = 10
@@ -57,11 +57,12 @@ def main() -> None:
             except Exception as error:  # quit can fail if the hub already ended the session
                 logger.warning("quit failed (the device is still released): %s", error)
 
-    # Files are uploaded only after the session ends.
-    logger.info("Session %s ended. Waiting for its files...", session_id)
-    outputs = client.wait_for_assets(session_id, "outputs")
-    if not outputs:
-        logger.warning("No file listed yet. Ask again later, or open the session in the portal.")
+    # Files are uploaded only after the session ends. The Android performance samples arrive
+    # last, up to about 15 minutes later, so wait until the CPU file is listed (up to 20 min).
+    logger.info("Session %s ended. Waiting for its files (up to 20 minutes)...", session_id)
+    outputs = client.wait_for_assets(session_id, "outputs", until_file_ending="_cpu.txt")
+    if not any(str(item.get("fileName", "")).endswith("_cpu.txt") for item in outputs):
+        logger.warning("The performance files are not listed yet. Ask again later, or open the session in the portal.")
     for item in outputs:
         logger.info("  %s (%s bytes)", item.get("fileName"), item.get("size"))
     screenshots = client.list_assets(session_id, "screenshots")
