@@ -46,7 +46,7 @@ The samples turn on `recordDeviceScreen`, `captureDeviceScreenShots` and `captur
 | Option | What it does | What you get |
 |---|---|---|
 | `recordWebcamVideo` | Records the webcam that points at the device. | One video, `..._webcam_video.mp4` |
-| `captureWebcamScreenShots` | Takes webcam pictures of the device at a fixed interval. | `.jpeg` pictures |
+| `captureWebcamScreenShots` | Takes webcam pictures of the device at a fixed interval (about every 5 seconds). | `..._webcam_ss.jpeg` pictures, listed with the screenshots |
 
 See [Webcam options](#webcam-options).
 
@@ -78,7 +78,7 @@ The hub runs Appium sessions on **Android, iOS, webOS (LG) and Tizen (Samsung)**
 - **Always name the app.** A TV session must say which app to open, with the app capability in the table above.
 - **Phone options do nothing on a TV.** Screen recording, screenshots, device logs, network logs and performance capture are skipped for a TV session. The session still starts.
 - **A TV is seen through its webcam.** Use the webcam options above, on a TV that has a webcam.
-- **Tizen refuses Appium screenshots by default.** `get_screenshot_as_png()`, element screenshots and page-to-PDF calls answer with an error on a Tizen TV, because a screenshot can freeze the TV's connection and end the session. Use `captureWebcamScreenShots` instead. webOS TVs are not affected.
+- **Tizen refuses Appium screenshots by default.** `get_screenshot_as_png()`, element screenshots and page-to-PDF calls answer with an error on a Tizen TV, because a screenshot can freeze the TV's connection and end the session. Use `captureWebcamScreenShots` instead. webOS TVs do not refuse screenshots; page-to-PDF is not available on webOS (404 `unknown command`).
 
 ## Files arrive after the session
 
@@ -185,8 +185,8 @@ It works **only on devices that Mozark operations have set up for network captur
 
 Some devices have a webcam pointed at their screen. The webcam options work **only on a device that has a webcam configured**:
 
-- **The hub picks the device:** it only picks among devices that have a webcam. When no free device that matches your filters has a webcam, the start is refused with a 400 `No free device matching the given filters can serve <option>`.
-- **You send one device ID** (`deviceIds` with one ID) for a device that has no webcam: the same 400 answer. If that device is only busy, the answer is the 423 for a busy device instead; try again later.
+- **The hub picks the device:** it only picks among devices that have a webcam. When no free device that matches your filters has a webcam, the start is refused with a 400 `No free device matching the given filters can serve <option>`, followed by how many devices were skipped and why.
+- **You send one device ID** (`deviceIds` with one ID) for a device that has no webcam: the same 400 answer. If that device is busy, the answer is the 423 for a busy device, whether or not it has a webcam; try again later.
 - If the webcam cannot start, the session start fails.
 - Ask Mozark support which of your devices have a webcam.
 

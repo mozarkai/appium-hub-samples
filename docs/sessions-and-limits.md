@@ -10,7 +10,7 @@ How long a session lives, what one command may do, how many sessions run at once
 - Set your own limit with `appium:newCommandTimeout`, in seconds. The maximum is **30 minutes** (`1800`); a higher value is capped at 1800.
 - Send a plain number of seconds (`600` or `"600"`). A value below 1, or one that is not a plain decimal number (such as `"1e3"` or `"abc"`), gives the 15-minute default.
 - The samples set `appium:newCommandTimeout: 600` (10 minutes).
-- The session ends shortly after the limit passes, whether or not the test is still running. If your test waits for a long time (for example, while a large script runs), send a WebDriver command more often than your limit.
+- The session ends within about a minute after the limit passes, whether or not the test is still running. If your test waits for a long time (for example, while a large script runs), send a WebDriver command more often than your limit.
 
 ## Longest session
 
