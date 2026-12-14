@@ -47,6 +47,7 @@ The samples turn on `recordDeviceScreen`, `captureDeviceScreenShots` and `captur
 |---|---|---|
 | `recordWebcamVideo` | Records the webcam that points at the device. | One video, `..._webcam_video.mp4` |
 | `captureWebcamScreenShots` | Takes webcam pictures of the device at a fixed interval (about every 5 seconds). | `..._webcam_ss.jpeg` pictures, listed with the screenshots |
+| `enableWebcamScreenshotServer` | TVs only. Lets your test ask for a webcam picture at any moment. | The picture, in the reply to your request, see [A webcam picture on request](#a-webcam-picture-on-request-tvs) |
 
 See [Webcam options](#webcam-options).
 
@@ -78,7 +79,7 @@ The hub runs Appium sessions on **Android, iOS, webOS (LG) and Tizen (Samsung)**
 - **Always name the app.** A TV session must say which app to open, with the app capability in the table above.
 - **Phone options do nothing on a TV.** Screen recording, screenshots, device logs, network logs and performance capture are skipped for a TV session. The session still starts.
 - **A TV is seen through its webcam.** Use the webcam options above, on a TV that has a webcam.
-- **Tizen refuses Appium screenshots by default.** `get_screenshot_as_png()`, element screenshots and page-to-PDF calls answer with an error on a Tizen TV, because a screenshot can freeze the TV's connection and end the session. Use `captureWebcamScreenShots` instead. webOS TVs do not refuse screenshots; page-to-PDF is not available on webOS (404 `unknown command`).
+- **Tizen refuses Appium screenshots by default.** `get_screenshot_as_png()`, element screenshots and page-to-PDF calls answer with an error on a Tizen TV, because a screenshot can freeze the TV's connection and end the session. Use `captureWebcamScreenShots`, or `enableWebcamScreenshotServer` to ask for a picture at any moment ([A webcam picture on request](#a-webcam-picture-on-request-tvs)). webOS TVs do not refuse screenshots; page-to-PDF is not available on webOS (404 `unknown command`).
 
 ## Files arrive after the session
 
@@ -189,6 +190,21 @@ Some devices have a webcam pointed at their screen. The webcam options work **on
 - **You send one device ID** (`deviceIds` with one ID) for a device that has no webcam: the same 400 answer. If that device is busy, the answer is the 423 for a busy device, whether or not it has a webcam; try again later.
 - If the webcam cannot start, the session start fails.
 - Ask Mozark support which of your devices have a webcam.
+
+### A webcam picture on request (TVs)
+
+On a TV, start the session with `enableWebcamScreenshotServer: true` (under `additionalCapabilities`), then ask for a picture at any moment in the session:
+
+```
+POST https://appium-hub.mozark.ai/wd/hub/session/<session-id>/mozark/webcam/screenshot
+{ "scale": 0.5, "format": "JPEG", "quality": 80 }
+```
+
+- **The body is optional.** It takes the same scaling fields as the session's screenshot scaling. With no body the picture is the webcam's JPEG as taken. The reply is `{"value": "<base64 image>"}`.
+- **A session that did not ask for it** gets a 500 `unsupported operation` error. Invalid scaling fields give a 400 `invalid argument`.
+- **A webcam that does not answer** gives an `unknown error` after 10 seconds.
+- **Every picture is also saved** with the session's screenshots, as `..._webcam_ss.jpeg`. A request refused for its scaling fields still takes and saves a picture.
+- **TVs only.** Phone sessions do not support it.
 
 ## Appium's own performance commands
 
