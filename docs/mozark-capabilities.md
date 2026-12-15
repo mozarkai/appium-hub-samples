@@ -17,7 +17,7 @@ Capabilities that standard Appium does not define and the Mozark Appium hub adds
 | `username` | with an API key | Your account email. Sent together with `apiKey`. See [Credentials](credentials.md#api-key-recommended). |
 | `apiKey` | with an API key | The API key that signs the session in. |
 | `orgId` | yes | Your organization. The hub lists and books only this organization's devices. See [Organization scope](appium-client-and-capabilities.md#organization-scope). |
-| `projectId` | yes | Your project. Also sent as the `?projectId=` query on the new-session request ([Hub URL format](appium-client-and-capabilities.md#hub-url-format)). |
+| `projectId` | yes | Your project. |
 | `appId` | optional | Your app in the portal. A blank value is refused. |
 | `device` | optional | Which device to use: `platform`, filters (`brand`, `modelName`, `modelNumber`, `osVersion`, `city`, `country`, `network`) and `deviceIds`. See [Device selection](device-selection.md). |
 | `additionalCapabilities` | optional | Session outputs to turn on. See [Session outputs](#session-outputs). |

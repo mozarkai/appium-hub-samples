@@ -6,7 +6,7 @@ Every hub and file-store call the samples use, and the credential each one takes
 
 | Call | Purpose |
 |---|---|
-| `POST https://appium-hub.mozark.ai/wd/hub/session?projectId=<your-project-id>` | Start a session (W3C). |
+| `POST https://appium-hub.mozark.ai/wd/hub/session` | Start a session (W3C). |
 | `POST https://appium-hub.mozark.ai/devices` | All of your organization's devices, whatever their status. JSON body with `orgId`, `projectId`, `appId`; add filters such as `platform`, `brand` or `deviceStatus` (`"busy"` lists the busy devices). See [Device status](device-selection.md#device-status). |
 | `POST https://appium-hub.mozark.ai/devices/free` | Your organization's free devices. Same body and filters. It can also hold rows with `deviceStatus` `unavailable`; keep the `free` ones. |
 | `GET https://appium-hub.mozark.ai/assets/<session-id>/outputs` | A finished session's files: logs, recordings, performance samples, network logs ([Session files](session-files.md#where-to-find-the-files)). |

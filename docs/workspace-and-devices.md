@@ -8,7 +8,7 @@ How the portal organizes your work (Organization › App › Project) and which 
 
 - **Organization**: your company's space. Users and their roles are managed in it (Admin Portal > **Users**).
 - **App**: is part of one organization. Admin Portal > **Apps** shows each app's organization and number of projects.
-- **Project**: is part of one app. Admin Portal > **Projects** shows each project's app and organization. Your Appium sessions run in a project: the hub URL on Appium Testing > Quick Start ends with `?projectId=`.
+- **Project**: is part of one app. Admin Portal > **Projects** shows each project's app and organization. Your Appium sessions run in a project, named by `mozark:options.projectId`.
 - **Pick where you work:** the header at the top right shows `Organization › App › Project`. To change it, click your name at the top right and choose from the **Organization**, **App** and **Project** lists.
 
 <img src="images/workspace-header-selector.png" alt="The header shows Organization › App › Project; the profile menu changes it" width="800">

@@ -30,9 +30,8 @@ You need a **credential** (an API key, or a portal token for quick trials), your
 
 <img src="images/01-quick-start-hub-url-and-token.png" alt="The Quick Start page: the hub URL with your project ID, and the portal token" width="800">
 
-*The Quick Start page shows the project ID inside the hub URL. Copy only the value after `projectId=`; your Appium client's URL is [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub).*
+*The Quick Start page also shows the project ID. Your Appium client's URL is [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub).*
 
-> **Important:** copy only the ID and paste the ID alone into your Appium client, without the URL that carries `?projectId=`. See [Hub URL format](appium-client-and-capabilities.md#hub-url-format).
 
 ### API key (recommended)
 

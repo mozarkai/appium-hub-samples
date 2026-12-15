@@ -9,29 +9,22 @@ How to connect any Appium client to the hub, the capabilities the platform manag
 To connect a client you already use, these are the rules the samples follow:
 
 - **Hub URL:** [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub).
-- **Project ID:** send it as a query parameter on the new-session request only: `POST https://appium-hub.mozark.ai/wd/hub/session?projectId=<your-project-id>`.
+- **Project ID:** in `mozark:options.projectId`. The hub URL stays `https://appium-hub.mozark.ai/wd/hub`, with no query string ([Hub URL](#hub-url)).
 - **Credential:** an API key as `username` + `apiKey` in `mozark:options`, or a portal token as the `mozark:secret` capability.
 - **Organization scope:** `orgId` and `projectId` (both required) and (optionally) `appId` inside `mozark:options`. See [Organization scope](#organization-scope).
 - **Where `mozark:options` goes:** in your main capabilities (`alwaysMatch` for a W3C client). Options inside `firstMatch` are ignored.
 
-## Hub URL format
+## Hub URL
 
-Give your client the hub URL without a query string. Selenium and Appium clients append `/session` to the end of the whole URL, so a URL ending in `?projectId=<id>` reaches the hub as `?projectId=<id>/session`, which answers:
+Use `https://appium-hub.mozark.ai/wd/hub` as it is. The project comes from `mozark:options.projectId` ([Organization scope](#organization-scope)).
 
-```
-Invalid request! deviceId or secret is missing or is invalid!
-```
-
-Add the query parameter to the new-session request:
-
-- **Python:** `mozark_client.py` wraps the connection (`_project_connection`) and adds `?projectId=` to `POST /session` only. Every later command is routed by its session ID and needs no query.
-- **WebdriverIO:** pass `path: "/wd/hub"` and `queryParams: { projectId }`, as in `test_android_chrome.js`. The sample also sets `connectionRetryCount: 0`, because WebdriverIO otherwise repeats the new-session request by itself.
+WebdriverIO repeats a failed new-session request by itself; the JavaScript sample sets `connectionRetryCount: 0` so that it decides on retries itself.
 
 ## Organization scope
 
 Every session start and device list needs your `orgId`. The hub limits the request to your organization's devices: only they are listed and booked. Each listed device has `pool: "public"` or `pool: "private"`.
 
-- **Session start:** put `orgId`, `projectId` and `appId` in `mozark:options`. `orgId` and `projectId` are required; `appId` is optional; a blank `appId` is refused. Also send `projectId` as the `?projectId=` query on the new-session request (on that request, outside the hub URL); the samples do both.
+- **Session start:** put `orgId`, `projectId` and `appId` in `mozark:options`. `orgId` and `projectId` are required; `appId` is optional; a blank `appId` is refused.
 - **Device lists:** `POST https://appium-hub.mozark.ai/devices` and `POST https://appium-hub.mozark.ai/devices/free` take a JSON body:
 
   ```json

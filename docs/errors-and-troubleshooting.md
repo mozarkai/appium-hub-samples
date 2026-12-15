@@ -11,7 +11,7 @@ The hub's answer to a session start has an HTTP status and a message. Appium cli
 | Status | Message contains | Meaning | What to do |
 |---|---|---|---|
 | **400** | `Invalid ... scope: ...` | `orgId` is blank or not valid for your credential, `projectId` is missing or blank, `appId` is present but blank, or `orgId` is somewhere other than `mozark:options` (or the `/devices` request body). | Fix the request. |
-| **400** | `Invalid request! deviceId or secret is missing or is invalid!` | `?projectId=` is in the hub URL. | See [Hub URL format](appium-client-and-capabilities.md#hub-url-format). |
+| **400** | `Invalid request! deviceId or secret is missing or is invalid!` | The hub URL has extra text after `/wd/hub`, such as a query string. | Use `https://appium-hub.mozark.ai/wd/hub` as it is ([Hub URL](appium-client-and-capabilities.md#hub-url)). |
 | **400** | `Invalid request! authentication failed!` | The token is not a valid portal token. | Copy a fresh token from Appium Testing > Quick Start, or use an API key. |
 | **400** | `Invalid device filter: <field> must be a string.` | A device filter (`brand`, `modelName`, `platformName`, `appium:platformVersion`, ...) holds a number or an object. | Send the filter as text. |
 | **400** | `Unsupported platform name. Accepted names (any case): ...` | The platform is not one the hub runs. | Use Android, iOS, webOS or Tizen ([Platforms](device-selection.md#platforms)). |
@@ -63,7 +63,7 @@ These answers come from commands sent to a running session, including `quit()`.
 
 | Symptom | Cause and fix |
 |---|---|
-| `Invalid request! deviceId or secret is missing or is invalid!` | `?projectId=` is in the hub URL given to the client. See [Hub URL format](appium-client-and-capabilities.md#hub-url-format). |
+| `Invalid request! deviceId or secret is missing or is invalid!` | The hub URL given to the client has extra text after `/wd/hub`. Use `https://appium-hub.mozark.ai/wd/hub` as it is ([Hub URL](appium-client-and-capabilities.md#hub-url)). |
 | "No free device" | Every matching device in your organization is busy. Wait and retry, or loosen the filters. |
 | A device is still busy right after a test | Right after `quit()` the device shows `MARK_FREE` or `unavailable` while it is released and reset, then `free`; this takes a short time ([After a session](device-policies.md#after-a-session)). Start the next run on another device, or wait a moment. |
 | HTTP 500 `unknown error` on session start, on every device tried | Send the session times and the filters you used to Mozark support. |

@@ -21,30 +21,24 @@ load_dotenv()
 logger = logging.getLogger("mozark")
 
 
-def _project_connection(hub_url: str, project_id: str):
-    """An Appium connection that adds `?projectId=` to the new-session request.
+def _refusal_connection(hub_url: str):
+    """An Appium connection that keeps the hub's refusal of the new-session request.
 
-    The hub reads `projectId` from the query string of `POST /wd/hub/session`.
-    Every other command is routed by its session id, so it needs no query.
-
-    It also keeps the hub's refusal of that request (`last_refusal`: the HTTP status and
-    the raw answer text). Appium clients raise only the message, but a few refusals are
-    told apart by what the answer body holds, such as a plan limit that refuses the start (409).
+    `last_refusal` holds the HTTP status and the raw answer text. Appium clients raise
+    only the message, but a few refusals are told apart by what the answer body holds,
+    such as a plan limit that refuses the start (409).
 
     This relies on `AppiumConnection._request` of Appium-Python-Client, which is why
     the version is pinned in requirements.txt. Upgrade both together and re-run a sample.
     """
-    from urllib.parse import quote
-
     from appium.webdriver.appium_connection import AppiumConnection
 
-    class _ProjectConnection(AppiumConnection):
+    class _RefusalConnection(AppiumConnection):
         last_refusal: Optional[Tuple[int, str]] = None
 
         def _request(self, method, url, body=None):
             is_new_session = method == "POST" and url.rstrip("/").endswith("/session")
             if is_new_session:
-                url = f"{url}?projectId={quote(project_id)}"
                 self.last_refusal = None
             result = super()._request(method, url, body=body)
             if is_new_session and isinstance(result, dict):
@@ -53,7 +47,7 @@ def _project_connection(hub_url: str, project_id: str):
                     self.last_refusal = (status, str(result.get("value")))
             return result
 
-    return _ProjectConnection(hub_url, keep_alive=True)
+    return _RefusalConnection(hub_url, keep_alive=True)
 
 
 class MozarkConfigError(RuntimeError):
@@ -96,9 +90,9 @@ class MozarkSettings:
     def wd_hub_url(self) -> str:
         """W3C endpoint, without a query string. The hub is the Appium server.
 
-        `projectId` goes on the new-session request only (see `_project_connection`):
-        Selenium/Appium clients append `/session` after the whole URL, so a query here
-        would arrive as `?projectId=<id>/session` and the hub rejects the request.
+        The project goes in `mozark:options.projectId`. Selenium/Appium clients append
+        `/session` after the whole URL, so a query here would arrive as
+        `?projectId=<id>/session` and the hub rejects the request.
         """
         return f"{self.hub_url}/wd/hub"
 
@@ -512,7 +506,7 @@ class MozarkClient:
                 session_options=session_options,
             )
             options = AppiumOptions().load_capabilities(self.with_credential(caps))
-            connection = _project_connection(self.settings.wd_hub_url, self.settings.project_id)
+            connection = _refusal_connection(self.settings.wd_hub_url)
             try:
                 driver = webdriver.Remote(command_executor=connection, options=options)
             except WebDriverException as error:
@@ -591,7 +585,7 @@ class MozarkClient:
         not start the session).
 
         Only the last four are retried. `refusal` is the hub's HTTP status and raw answer
-        (`_project_connection`); without it the answer's message text decides.
+        (`_refusal_connection`); without it the answer's message text decides.
         """
         by_status = self._classify_refusal(refusal)
         if by_status:

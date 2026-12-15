@@ -186,10 +186,8 @@ async function startSession(cfg, pinDeviceIds) {
         protocol: hub.protocol.replace(":", ""),
         hostname: hub.hostname,
         port: hub.port ? Number(hub.port) : hub.protocol === "https:" ? 443 : 80,
-        // projectId must be a real query parameter: a "?projectId=" inside `path`
-        // would arrive as "?projectId=<id>/session" and the hub rejects it.
+        // No query string: the project goes in mozark:options.projectId.
         path: "/wd/hub",
-        queryParams: { projectId: cfg.projectId },
         logLevel: "warn",
         // WebdriverIO asks again up to 3 times by default. This sample decides itself.
         connectionRetryCount: 0,
