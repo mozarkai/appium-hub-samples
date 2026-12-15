@@ -72,12 +72,13 @@ What each sample does: [Getting started](docs/getting-started.md#what-you-get). 
 | [Capabilities and your own Appium client](docs/capabilities.md) | Connecting your own client, the `?projectId` trap, organization scope, JSON capabilities, capabilities Mozark sets |
 | [Apps and uploads](docs/apps-and-uploads.md) | Upload in the portal, iOS re-signing, `fileId`, managing files, upload through the API |
 | [Session options](docs/session-options.md) | Recording, logs, webcam, TVs, performance capture, network logs; files that are always uploaded; files after the session |
-| [Session limits](docs/sessions-and-limits.md) | Idle limit, longest session, limits on a command, parallel sessions, the device reset after a session |
+| [Session limits](docs/sessions-and-limits.md) | Idle limit, longest session, limits on a command, parallel sessions, what is blocked on the devices, the device reset after a session |
 | [Errors and troubleshooting](docs/errors-and-troubleshooting.md) | Session-start and in-session errors and what to do; full slots; common symptoms |
 | [Common questions](docs/faq.md) | Listing devices, parallel runs, reusing a session |
 | [Managing users](docs/managing-users.md) | Roles, invite, change a role, remove a user |
 | [Managing API keys](docs/managing-api-keys.md) | Create, view, rotate, revoke, expiry |
 | [API reference](docs/api-reference.md) | Every hub and file-store call and its credential |
+| [Roadmap](docs/roadmap.md) | In development (live view and live interact, iOS performance capture) and planned features |
 
 Sample quick starts: [python/README.md](python/README.md), [javascript/README.md](javascript/README.md).
 
