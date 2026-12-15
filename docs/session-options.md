@@ -31,7 +31,7 @@ In Python, `MozarkClient.start_session(..., session_options={"captureAppProfile"
 
 ### Android and iOS phones
 
-| Option | What it does | What you get |
+| Option | What it does | Output |
 |---|---|---|
 | `recordDeviceScreen` | Records the device screen for the whole session. | One video, `..._device_video.mp4` |
 | `captureDeviceScreenShots` | Takes a screenshot every 5 seconds. | Screenshots named `.jpg` (on Android, and on iOS below 17, the image inside is a PNG) |
@@ -46,7 +46,7 @@ The samples turn on `recordDeviceScreen`, `captureDeviceScreenShots` and `captur
 
 ### Any device with a webcam
 
-| Option | What it does | What you get |
+| Option | What it does | Output |
 |---|---|---|
 | `recordWebcamVideo` | Records the webcam that points at the device. | One video, `..._webcam_video.mp4` |
 | `captureWebcamScreenShots` | Takes webcam pictures of the device at a fixed interval (about every 5 seconds). | `..._webcam_ss.jpeg` pictures, listed with the screenshots |
@@ -86,7 +86,7 @@ The hub runs Appium sessions on **Android, iOS, webOS (LG) and Tizen (Samsung)**
 
 ## Files arrive after the session
 
-Count on a session's files only **after the session has ended**, that is after `quit()` or after the idle limit ends it ([Session limits](sessions-and-limits.md)).
+Count on a session's files only **after the session has ended**, that is after `quit()` or after the idle limit ends it ([Session limits and device policies](session-limits-and-device-policies.md)).
 
 | File | Uploaded |
 |---|---|
@@ -204,7 +204,7 @@ POST https://appium-hub.mozark.ai/wd/hub/session/<session-id>/mozark/webcam/scre
 
 ## Appium's own performance commands
 
-Appium has its own performance commands: on Android `mobile: getPerformanceData` and `mobile: getPerformanceDataTypes`, on iOS `mobile: startPerfRecord` and `mobile: stopPerfRecord`. The hub passes them to the device's Appium like any other command. We have run them on one Android 13 device and one iOS 18.7 device; other OS versions are not checked, so test them on your own device before you rely on them. The [limits on a command](sessions-and-limits.md#limits-on-a-command) apply. For measurements that are known to work, use `captureAppProfile` above.
+Appium has its own performance commands: on Android `mobile: getPerformanceData` and `mobile: getPerformanceDataTypes`, on iOS `mobile: startPerfRecord` and `mobile: stopPerfRecord`. The hub passes them to the device's Appium like any other command. We have run them on one Android 13 device and one iOS 18.7 device; other OS versions are not checked, so test them on your own device before you rely on them. The [limits on a command](session-limits-and-device-policies.md#limits-on-a-command) apply. For measurements that are known to work, use `captureAppProfile` above.
 
 ---
 

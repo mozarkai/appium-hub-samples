@@ -4,7 +4,7 @@ What you send to the hub: a credential (a User-level API key, or a portal token 
 
 [← Back to README](../README.md)
 
-## Get your credentials
+## Get the credentials
 
 You need a **credential** (an API key, or a portal token for quick trials), your **organization ID** (`orgId`), your **project ID** (`projectId`) and your **app ID** (`appId`). The sections below show where each one is.
 
@@ -16,9 +16,9 @@ You need a **credential** (an API key, or a portal token for quick trials), your
 ### Sign in
 
 1. Open https://testinfra.mozark.ai and sign in.
-2. Check the header at the top right: it shows the organization, app and project you are working in (see the screenshot in [Your IDs](#your-ids)). Every value below belongs to that selection. To switch, click your name at the top right and choose from the Organization, App and Project lists ([Your workspace and devices](workspace-and-devices.md)).
+2. Check the header at the top right: it shows the organization, app and project you are working in (see the screenshot in [IDs](#ids)). Every value below belongs to that selection. To switch, click your name at the top right and choose from the Organization, App and Project lists ([Workspace and devices](workspace-and-devices.md)).
 
-### Your IDs
+### IDs
 
 - **Organization ID, app ID and project ID:** in the Admin Portal (https://config.mozark.ai) open **Organizations**, **Apps** or **Projects** and copy the ID with the copy button in its row ([Organization › App › Project](workspace-and-devices.md#organization--app--project)). If you cannot see these pages, ask your organization admin.
 
@@ -32,7 +32,7 @@ You need a **credential** (an API key, or a portal token for quick trials), your
 
 *The Quick Start page shows the project ID inside the hub URL. Copy only the value after `projectId=`; your Appium client's URL is [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub).*
 
-> **Important:** copy only the ID. Do not paste the URL with `?projectId=` into your Appium client. See [The `?projectId` trap](capabilities.md#the-projectid-trap).
+> **Important:** copy only the ID. Do not paste the URL with `?projectId=` into your Appium client. See [Hub URL format](appium-client-and-capabilities.md#hub-url-format).
 
 ### API key (recommended)
 
@@ -43,7 +43,7 @@ Use an API key for any configured or long-running setup: CI, scheduled runs, sha
 3. Copy the key when it is shown. Store it as a secret (your CI's secret store, or `.env`).
 4. Create a new key before the old one expires. Revoke a key on the same page if it leaks.
 
-The hub accepts **User-level** keys only, together with the email of the user who created the key. A key sent with any other email is refused with 401, and so is an Organization-level key. Full steps are in [Managing API keys](managing-api-keys.md).
+The hub accepts **User-level** keys only, together with the email of the user who created the key. A key sent with any other email is refused with 401, and so is an Organization-level key. Full steps are in [API key management](api-key-management.md).
 
 On **Appium Testing > Quick Start**, step 2, select **API Key** to see how the credential is sent.
 
@@ -55,7 +55,7 @@ How the samples send it:
 
 - **Session start:** `username` and `apiKey` inside `mozark:options` (the hub also accepts the headers `X-Username` and `X-Api-Key`; the capability form works in every Appium client). Do not send `mozark:secret` with it.
 - **Device lists** (`/devices`, `/devices/free`): the headers `X-Username` and `X-Api-Key`.
-- **App upload** (the Mozark file store, used only for app uploads): the portal token, or the same API key headers. `test_native_app.py` sends the token when `MOZARK_TOKEN` is set, and the API key otherwise. See [Upload your app](apps-and-uploads.md).
+- **App upload** (the Mozark file store, used only for app uploads): the portal token, or the same API key headers. `test_native_app.py` sends the token when `MOZARK_TOKEN` is set, and the API key otherwise. See [Upload your app](apps-and-file-management.md).
 
 When both credentials are set, the samples use the API key.
 
@@ -64,12 +64,12 @@ When both credentials are set, the samples use the API key.
 The portal token is temporary. Use it to try things and write basic tests.
 
 1. Go to **Appium Testing > Quick Start**.
-2. Step 2, **Authentication**, shows your token (see the screenshot in [Your IDs](#your-ids)). Click the copy button.
-3. Paste it into `.env` as `MOZARK_TOKEN` (see [Your values](#your-values)).
+2. Step 2, **Authentication**, shows your token (see the screenshot in [IDs](#ids)). Click the copy button.
+3. Paste it into `.env` as `MOZARK_TOKEN` (see [Values](#values)).
 
 When a request returns **401**, the token has expired: copy a fresh one from the same page. For anything configured or automated, use an API key ([API key (recommended)](#api-key-recommended)).
 
-## Your values
+## Values
 
 Copy `.env.example` to `.env` in the folder you will run (`python/` or `javascript/`). Fill in **one** credential block (API key or portal token) and the three IDs. The samples refuse a value that still starts with `<`, and name the variable.
 
@@ -78,14 +78,14 @@ Copy `.env.example` to `.env` in the folder you will run (`python/` or `javascri
 | `MOZARK_USERNAME` | API key option. The email of the user who created the key ([API key (recommended)](#api-key-recommended)) |
 | `MOZARK_API_KEY` | API key option. Admin Portal > Integrations > API keys > Generate API key ([API key (recommended)](#api-key-recommended)) |
 | `MOZARK_TOKEN` | Portal token option, for quick trials: Appium Testing > Quick Start > Authentication ([Portal token (trials)](#portal-token-trials)). Used for app uploads when set. |
-| `MOZARK_ORG_ID` | Your organization ID (`orgId`): Admin Portal > Organizations > copy ([Your IDs](#your-ids)) |
-| `MOZARK_PROJECT_ID` | Your project ID (`projectId`): Admin Portal > Projects > copy, or the hub URL on Appium Testing > Quick Start ([Your IDs](#your-ids)) |
+| `MOZARK_ORG_ID` | Your organization ID (`orgId`): Admin Portal > Organizations > copy ([IDs](#ids)) |
+| `MOZARK_PROJECT_ID` | Your project ID (`projectId`): Admin Portal > Projects > copy, or the hub URL on Appium Testing > Quick Start ([IDs](#ids)) |
 | `MOZARK_APP_ID` | Your app ID (`appId`): Admin Portal > Apps > copy. The hub does not require an `appId` (it refuses a blank one), but the samples read it from here. This is the app (workspace) in the Mozark portal, not your Android package name or iOS bundle ID. |
 | `MOZARK_HUB_URL` | Optional. Default [https://appium-hub.mozark.ai](https://appium-hub.mozark.ai) |
 | `MOZARK_FILES_URL` | Python only, optional. The Mozark file store, used only for app uploads. Default [https://api-testinfra.mozark.ai/files](https://api-testinfra.mozark.ai/files) |
 | `MOZARK_APP_FILE` | Python only, `test_native_app.py`: the path to your `.apk` (Android) or `.ipa` (iOS) |
-| `MOZARK_DEVICE_BRAND`, `MOZARK_DEVICE_MODEL_NAME`, `MOZARK_DEVICE_OS_VERSION`, `MOZARK_DEVICE_IDS` | Optional device choice ([Choosing a device](choosing-a-device.md)). Both samples read them. |
-| `MOZARK_PIN_FREE_DEVICE` | JavaScript only, optional. 1 = list free devices and pin one ([Optional: list free devices and pin one](choosing-a-device.md#optional-list-free-devices-and-pin-one)) |
+| `MOZARK_DEVICE_BRAND`, `MOZARK_DEVICE_MODEL_NAME`, `MOZARK_DEVICE_OS_VERSION`, `MOZARK_DEVICE_IDS` | Optional device choice ([Device selection](device-selection.md)). Both samples read them. |
+| `MOZARK_PIN_FREE_DEVICE` | JavaScript only, optional. 1 = list free devices and pin one ([Optional: list free devices and pin one](device-selection.md#optional-list-free-devices-and-pin-one)) |
 
 ```sh
 # fill in ONE of the two credential blocks
@@ -97,7 +97,7 @@ MOZARK_PROJECT_ID=your-project-id
 MOZARK_APP_ID=your-app-id
 ```
 
-### Keep your credential safe
+### Keep the credential safe
 
 - Treat the API key and the portal token like passwords. Anyone who has one can use your organization's devices until it expires or is revoked.
 - Keep it in `.env` only. `.env` is listed in `.gitignore`, so it stays out of source control.
