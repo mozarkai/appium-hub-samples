@@ -11,10 +11,10 @@ The hub's answer to a session start has an HTTP status and a message. Appium cli
 | Status | Message contains | Meaning | What to do |
 |---|---|---|---|
 | **400** | `Invalid ... scope: ...` | `orgId` is blank or not valid for your credential, `projectId` is missing or blank, `appId` is present but blank, or `orgId` is somewhere other than `mozark:options` (or the `/devices` request body). | Fix the request. Do not retry. |
-| **400** | `Invalid request! deviceId or secret is missing or is invalid!` | `?projectId=` is in the hub URL. | See [The `?projectId` trap](capabilities.md#the-projectid-trap). Do not retry. |
+| **400** | `Invalid request! deviceId or secret is missing or is invalid!` | `?projectId=` is in the hub URL. | See [Hub URL format](appium-client-and-capabilities.md#hub-url-format). Do not retry. |
 | **400** | `Invalid request! authentication failed!` | The token is not a valid portal token. | Copy a fresh token from Appium Testing > Quick Start, or use an API key. Do not retry. |
 | **400** | `Invalid device filter: <field> must be a string.` | A device filter (`brand`, `modelName`, `platformName`, `appium:platformVersion`, ...) holds a number or an object. | Send the filter as text. Do not retry. |
-| **400** | `Unsupported platform name. Accepted names (any case): ...` | The platform is not one the hub runs. | Use Android, iOS, webOS or Tizen ([Platforms](choosing-a-device.md#platforms)). Do not retry. |
+| **400** | `Unsupported platform name. Accepted names (any case): ...` | The platform is not one the hub runs. | Use Android, iOS, webOS or Tizen ([Platforms](device-selection.md#platforms)). Do not retry. |
 | **400** | `No free device matching the given filters can serve <option>` | A webcam option was asked for, but no free device that matches your request has a webcam. | See [Webcam options](session-options.md#webcam-options). Do not retry the same request. |
 | **401** | On a session start: Python (Appium-Python-Client) shows `Authorization Required`; WebdriverIO shows `Unauthorised!` | **Portal token:** expired or malformed. **API key:** wrong, revoked or expired. | Token: copy a fresh one from Appium Testing > Quick Start > Authentication. API key: check it in the Admin Portal (Integrations > API keys); create a new one if it expired or was revoked. |
 | **401** | `Unauthorised!` on a command, not on a start | The session ID in the URL was never issued by this hub (a typo, or an ID from another hub). It is not a credential problem. | Check the session ID. Start a new session if you no longer have it. |
@@ -39,7 +39,7 @@ The limit can be:
 In both cases:
 
 - **Do not try another device.** The limit counts sessions and time, not devices.
-- **Slots:** end a session of your own (`quit()`), or wait for one to end, then start again. Run no more workers at once than your limit ([Common questions](faq.md)).
+- **Slots:** end a session of your own (`quit()`), or wait for one to end, then start again. Run no more workers at once than your limit ([FAQ](faq.md)).
 - **Sessions or time:** contact your administrator or Mozark support.
 - **To see your limit,** read it from the refused start as above, or ask Mozark support.
 
@@ -51,7 +51,7 @@ These answers come from commands sent to a running session, including `quit()`.
 
 | Status | Message contains | Meaning | What to do |
 |---|---|---|---|
-| **404** | `invalid session id`: `no such session` or `the session is not running` | The session has ended: after `quit()`, after the idle limit, or after the 2-hour limit ([Session limits](sessions-and-limits.md)). | Start a new session. |
+| **404** | `invalid session id`: `no such session` or `the session is not running` | The session has ended: after `quit()`, after the idle limit, or after the 2-hour limit ([Session limits and device policies](session-limits-and-device-policies.md)). | Start a new session. |
 | **404** | `Session <id> was invalidated: ... Start a new session.` | The Mozark host that ran the session was lost. | Start a new session. |
 | **404** | `... the hub is ending this session — start a new session` | The hub is ending the session. | Start a new session. |
 | **404** | `... the hub's own stop flow is tearing this session down` | The session is already being stopped. | Start a new session. |
@@ -63,16 +63,16 @@ These answers come from commands sent to a running session, including `quit()`.
 
 | Symptom | Cause and fix |
 |---|---|
-| `Invalid request! deviceId or secret is missing or is invalid!` | `?projectId=` is in the hub URL given to the client. See [The `?projectId` trap](capabilities.md#the-projectid-trap). |
+| `Invalid request! deviceId or secret is missing or is invalid!` | `?projectId=` is in the hub URL given to the client. See [Hub URL format](appium-client-and-capabilities.md#hub-url-format). |
 | "No free device" | Every matching device in your organization is busy. Wait and retry, or loosen the filters. |
-| A device is still busy right after a test | After every session the device is reset, which takes a short time ([After a session](sessions-and-limits.md#after-a-session)). Start the next run on another device, or wait a moment. |
+| A device is still busy right after a test | After every session the device is reset, which takes a short time ([After a session](session-limits-and-device-policies.md#after-a-session)). Start the next run on another device, or wait a moment. |
 | HTTP 500 `unknown error` on session start, on every device tried | Send the session times and the filters you used to Mozark support. |
 | A "no device" error with a brand or model that exists | Filters must match exactly. Call `POST /devices/free` and copy the `brand` and `modelName` values from a row. |
 | `The protocol mzfile: is not supported` | Your Appium client is too old. Use the versions pinned in `python/requirements.txt` or `javascript/package.json`. |
 | `No Chromedriver found` | Set `appium:chromedriverAutodownload: true`, as the samples do. |
 | An iOS Safari session fails to start on one iPhone ("none of them had pages", or "the device returned unexpected data while connecting") | That iPhone cannot start Safari right now. The samples ask the hub for another device automatically. To avoid it, run Safari tests on iOS 18 or later (filter with `mozark:options.device.osVersion`, or pin a device), and tell Mozark support which device it was. |
 | `quit()` raises an error | The session may already have ended on the server (a 404 `no such session`). The device is still released. Log the error and carry on with your teardown. If it answers 409 `... is already being stopped by another request`, send it again. |
-| The session ends without an error from your test | The idle limit was reached (no WebDriver command for 15 minutes by default, or for your `appium:newCommandTimeout`, maximum 30 minutes), or the session ran for 2 hours. See [Session limits](sessions-and-limits.md). |
+| The session ends without an error from your test | The idle limit was reached (no WebDriver command for 15 minutes by default, or for your `appium:newCommandTimeout`, maximum 30 minutes), or the session ran for 2 hours. See [Session limits and device policies](session-limits-and-device-policies.md). |
 
 ---
 

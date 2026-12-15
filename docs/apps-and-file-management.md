@@ -1,4 +1,4 @@
-# Apps and uploads
+# App upload and file management
 
 Upload your `.apk` or `.ipa`, wait for iOS re-signing, find its `fileId` and manage your files, in the portal or through the API.
 
@@ -74,7 +74,7 @@ A larger app takes longer. Plan for the portal's 1–3 minutes, and wait for **U
 
 If re-signing fails, the status reads **Resign Failed** (red); see [When it fails](#when-it-fails).
 
-## Find your fileId
+## Find the fileId
 
 Click a file's name to open its details panel:
 
@@ -87,7 +87,7 @@ Click a file's name to open its details panel:
 
 Copy the fileId into your capabilities as `appium:app = mzfile://<fileId>`.
 
-## Manage your files
+## Manage files
 
 Each row has these buttons (the labels below are the buttons' tooltips):
 
@@ -99,7 +99,7 @@ Each row has these buttons (the labels below are the buttons' tooltips):
 | **Download** (blue arrow) | every row | Downloads the file. |
 | **Delete** (red bin) | every row | Deletes the file. |
 
-The details panel ([Find your fileId](#find-your-fileid)) offers the same **Download** and **Delete**, an **Edit** link for the Metadata, and a **Danger Zone** with **Permanently Delete** (*Permanently deletes the file and all associated data. This cannot be undone.*).
+The details panel ([Find your fileId](#find-the-fileid)) offers the same **Download** and **Delete**, an **Edit** link for the Metadata, and a **Danger Zone** with **Permanently Delete** (*Permanently deletes the file and all associated data. This cannot be undone.*).
 
 **Columns.** The column button left of **Upload File** opens **Toggle Columns**: tick or untick Name, Path, Status, Size, Uploaded and Uploaded By, or click **Show all**, then **Done**.
 

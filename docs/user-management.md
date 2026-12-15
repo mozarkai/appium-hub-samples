@@ -1,4 +1,4 @@
-# Managing users
+# User management
 
 Invite people to your organization, change their role or remove them, in the Admin Portal.
 

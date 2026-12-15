@@ -1,4 +1,4 @@
-# Your workspace and devices
+# Workspace and devices
 
 How the portal organises your work (Organization › App › Project) and which devices you can use (public and private).
 
@@ -28,7 +28,7 @@ The hub returns only devices you may use in your `orgId`, each marked `pool: "pu
 - **Public:** devices in Mozark's global pool. The portal describes it as "Globally accessible — available to all users".
 - **Private:** devices assigned to your organization, or to one of its projects.
 - **Auto-select** picks a free device from both pools.
-- **Private only:** there is no pool filter. Call `POST /devices/free`, keep the rows with `pool: "private"`, and send their device IDs in `mozark:options.device.deviceIds` (see [Choosing a device](choosing-a-device.md)).
+- **Private only:** there is no pool filter. Call `POST /devices/free`, keep the rows with `pool: "private"`, and send their device IDs in `mozark:options.device.deviceIds` (see [Device selection](device-selection.md)).
 - In the portal, Appium Testing > Quick Start > **Select Device** has **Public Devices** and **Private Devices** tabs; the private tab shows "No private devices available." when there are none.
 
 ---

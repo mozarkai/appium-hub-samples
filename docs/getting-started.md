@@ -4,7 +4,7 @@ This guide takes you from a new portal login to a passing first test in about 15
 
 [← Back to README](../README.md)
 
-## What you get
+## Overview
 
 - **Real devices.** Mozark hosts real Android, iOS, webOS and Tizen devices. You drive them with any Appium client.
 - **A hosted Appium server.** The hub *is* the Appium server: [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub). You do not need to install or start Appium on your machine.
@@ -32,7 +32,7 @@ Every sample ends its session with `quit()` in a `finally` block, so the device 
 
 ## Run a first test
 
-Before you run, get a credential and your IDs ([Credentials and IDs](credentials.md)) and fill in `.env` ([Your values](credentials.md#your-values)).
+Before you run, get a credential and your IDs ([Credentials and IDs](credentials.md)) and fill in `.env` ([Values](credentials.md#values)).
 
 ### Python
 
@@ -55,7 +55,7 @@ cp .env.example .env          # then fill in .env
 node test_android_chrome.js
 ```
 
-## See your results
+## Results
 
 - **In the portal:** **Automation > Appium Testing > View Sessions**. Screenshots are uploaded while the session runs; the video and the logs are uploaded after it ends, so allow some time before they appear.
 - **Recording options.** The samples turn on these flags under `mozark:options.additionalCapabilities`:

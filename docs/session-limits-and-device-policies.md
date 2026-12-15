@@ -1,4 +1,4 @@
-# Session limits
+# Session limits and device policies
 
 How long a session lives, what one command may do, how many sessions run at once, what is blocked on the devices, and what happens after `quit()`.
 
@@ -20,7 +20,7 @@ A session ends after **2 hours** at most, whatever it does. The time counts from
 
 - **One command at a time.** Commands for a device are queued and run one by one, so send the next only after the answer to the last one arrives. More than 16 running or waiting are refused.
 - **300 seconds per command.** A command that runs longer fails with a 500 (see [Errors](errors-and-troubleshooting.md#after-the-session-has-started)). This matters for long `execute_script` calls and for installing a large app.
-- **About 1 MB per request.** A request body larger than 1,000,000 bytes is refused. This matters for commands that carry a file in the request, such as `pushFile`, and for a very large script. Upload an app through the file store instead of sending it in the request ([Apps and uploads](apps-and-uploads.md)).
+- **About 1 MB per request.** A request body larger than 1,000,000 bytes is refused. This matters for commands that carry a file in the request, such as `pushFile`, and for a very large script. Upload an app through the file store instead of sending it in the request ([App upload and file management](apps-and-file-management.md)).
 
 ## Parallel sessions
 
@@ -28,7 +28,7 @@ Your plan allows a number of sessions at the same time. A session start over tha
 
 ## What you cannot set
 
-Mozark sets some capabilities itself and replaces what you send: the device identity, the device-side idle timeout, the ports Appium uses and the iOS WebDriverAgent address. See [Capabilities Mozark sets](capabilities.md#capabilities-mozark-sets).
+Mozark sets some capabilities itself and replaces what you send: the device identity, the device-side idle timeout, the ports Appium uses and the iOS WebDriverAgent address. See [Capabilities Mozark sets](appium-client-and-capabilities.md#capabilities-mozark-sets).
 
 ## What is blocked on the devices (guarded)
 

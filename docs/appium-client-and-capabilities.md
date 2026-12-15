@@ -1,10 +1,10 @@
-# Capabilities and your own Appium client
+# Appium client and capabilities
 
 The rules for connecting any Appium client to the hub, and the exact JSON capabilities the samples send.
 
 [← Back to README](../README.md)
 
-## Connecting your own Appium client
+## Connecting an Appium client
 
 To connect a client you already use, these are the rules the samples follow:
 
@@ -14,7 +14,7 @@ To connect a client you already use, these are the rules the samples follow:
 - **Organization scope:** `orgId` and `projectId` (both required) and (optionally) `appId` inside `mozark:options`. See [Organization scope](#organization-scope).
 - **Where `mozark:options` goes:** in your main capabilities (`alwaysMatch` for a W3C client). Options inside `firstMatch` are ignored.
 
-## The `?projectId` trap
+## Hub URL format
 
 Do **not** add `?projectId=` to the hub URL you give your client. Selenium and Appium clients append `/session` to the end of the whole URL, so the hub receives `?projectId=<id>/session` and answers:
 
@@ -69,8 +69,8 @@ Every flag you can put under `additionalCapabilities` is listed in [Session opti
 
 Some capabilities belong to the platform. Whatever you send for them is replaced, so do not rely on them:
 
-- **The device identity:** the capabilities that tell Appium which device to drive are set to the device the hub chose. Choose a device with `mozark:options.device` ([Choosing a device](choosing-a-device.md)).
-- **The idle timeout on the device:** it is fixed. Your `appium:newCommandTimeout` still sets the idle limit of your session on the hub ([Session limits](sessions-and-limits.md#idle-limit)), but the device-side value is not yours.
+- **The device identity:** the capabilities that tell Appium which device to drive are set to the device the hub chose. Choose a device with `mozark:options.device` ([Device selection](device-selection.md)).
+- **The idle timeout on the device:** it is fixed. Your `appium:newCommandTimeout` still sets the idle limit of your session on the hub ([Session limits and device policies](session-limits-and-device-policies.md#idle-limit)), but the device-side value is not yours.
 - **Ports and addresses:** Android `appium:systemPort` and `appium:mjpegServerPort`, and the iOS `appium:webDriverAgentUrl`.
 - **TV addresses:** the connection details of the webOS and Tizen TVs.
 - **`webSocketUrl`** (the BiDi socket) is always dropped.

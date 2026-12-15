@@ -11,9 +11,9 @@ Run your Appium tests on real Android, iOS, webOS and Tizen devices hosted by Mo
 ## Quick start
 
 1. **Sign in** at https://testinfra.mozark.ai and check the organization, app and project in the header ([Sign in](docs/credentials.md#sign-in)).
-2. **Copy your IDs:** in the Admin Portal (https://config.mozark.ai) open **Organizations**, **Apps** or **Projects** and copy the ID with the copy button in its row ([Your IDs](docs/credentials.md#your-ids)).
+2. **Copy your IDs:** in the Admin Portal (https://config.mozark.ai) open **Organizations**, **Apps** or **Projects** and copy the ID with the copy button in its row ([IDs](docs/credentials.md#ids)).
 3. **Get a credential:** a **User-level API key** from Admin Portal > **Integrations > API keys** > **Generate API key** ([API key (recommended)](docs/credentials.md#api-key-recommended)), or, for quick trials, the portal token from **Appium Testing > Quick Start** ([Portal token (trials)](docs/credentials.md#portal-token-trials)).
-4. **Fill in `.env`:** copy `.env.example` to `.env` in the folder you will run (`python/` or `javascript/`). Fill in **one** credential block (API key or portal token) and the three IDs ([Your values](docs/credentials.md#your-values)).
+4. **Fill in `.env`:** copy `.env.example` to `.env` in the folder you will run (`python/` or `javascript/`). Fill in **one** credential block (API key or portal token) and the three IDs ([Values](docs/credentials.md#values)).
 5. **Run a first test.** Python:
 
    ```sh
@@ -34,7 +34,7 @@ Run your Appium tests on real Android, iOS, webOS and Tizen devices hosted by Mo
    ```
 
    The run ends with `PASS` and the session ID.
-6. **See your results** in the portal under **Automation > Appium Testing > View Sessions**. Screenshots are uploaded while the session runs, the video and logs after it ends ([See your results](docs/getting-started.md#see-your-results)). To capture more (performance samples, webcam, network logs), see [Session options](docs/session-options.md).
+6. **See your results** in the portal under **Automation > Appium Testing > View Sessions**. Screenshots are uploaded while the session runs, the video and logs after it ends ([Results](docs/getting-started.md#results)). To capture more (performance samples, webcam, network logs), see [Session options](docs/session-options.md).
 
 ## Repo layout
 
@@ -59,26 +59,26 @@ Run your Appium tests on real Android, iOS, webOS and Tizen devices hosted by Mo
     └── .env.example
 ```
 
-What each sample does: [Getting started](docs/getting-started.md#what-you-get). Every sample ends its session with `quit()` in a `finally` block, so the device is always released.
+What each sample does: [Getting started](docs/getting-started.md#overview). Every sample ends its session with `quit()` in a `finally` block, so the device is always released.
 
 ## Documentation
 
-| Page | What it covers |
-|---|---|
-| [Getting started](docs/getting-started.md) | What you get, the samples, a first run, where results appear |
-| [Credentials and IDs](docs/credentials.md) | API key, portal token, your IDs, `.env` values, keeping the credential safe |
-| [Your workspace and devices](docs/workspace-and-devices.md) | Organization › App › Project; public and private devices |
-| [Choosing a device](docs/choosing-a-device.md) | Let the hub pick, pin a free device, restrict the pick to a set; device status; platforms |
-| [Capabilities and your own Appium client](docs/capabilities.md) | Connecting your own client, the `?projectId` trap, organization scope, JSON capabilities, capabilities Mozark sets |
-| [Apps and uploads](docs/apps-and-uploads.md) | Upload in the portal, iOS re-signing, `fileId`, managing files, upload through the API |
-| [Session options](docs/session-options.md) | Recording, logs, webcam, TVs, performance capture, network logs; files that are always uploaded; files after the session |
-| [Session limits](docs/sessions-and-limits.md) | Idle limit, longest session, limits on a command, parallel sessions, what is blocked on the devices, the device reset after a session |
-| [Errors and troubleshooting](docs/errors-and-troubleshooting.md) | Session-start and in-session errors and what to do; full slots; common symptoms |
-| [Common questions](docs/faq.md) | Listing devices, parallel runs, reusing a session |
-| [Managing users](docs/managing-users.md) | Roles, invite, change a role, remove a user |
-| [Managing API keys](docs/managing-api-keys.md) | Create, view, rotate, revoke, expiry |
-| [API reference](docs/api-reference.md) | Every hub and file-store call and its credential |
-| [Roadmap](docs/roadmap.md) | In development (live view and live interact, iOS performance capture) and planned features |
+| Section | Page | Covers |
+|---|---|---|
+| **Get started** | [Getting started](docs/getting-started.md) | Overview, samples, first run, results |
+| | [Credentials and IDs](docs/credentials.md) | API key, portal token, IDs, `.env` setup, keeping the credential safe |
+| **Account and access** | [Workspace and devices](docs/workspace-and-devices.md) | Organization › App › Project; public and private devices |
+| | [User management](docs/user-management.md) | Roles, invites, role changes, removal |
+| | [API key management](docs/api-key-management.md) | Create, view, rotate, revoke, expiry |
+| **Devices** | [Device selection](docs/device-selection.md) | Automatic pick, pinning, device sets, device status, platforms |
+| **Apps and file management** | [App upload and file management](docs/apps-and-file-management.md) | Portal upload, iOS re-signing, `fileId`, file management, API upload |
+| **Sessions** | [Appium client and capabilities](docs/appium-client-and-capabilities.md) | Client setup, hub URL format, organization scope, JSON capabilities, capabilities Mozark sets |
+| | [Session options](docs/session-options.md) | Recording, logs, webcam, TVs, performance and network capture, output files |
+| | [Session limits and device policies](docs/session-limits-and-device-policies.md) | Timeouts, command limits, parallel sessions, blocked features, device reset |
+| **Reference and support** | [API reference](docs/api-reference.md) | Hub and file-store endpoints and their credentials |
+| | [Errors and troubleshooting](docs/errors-and-troubleshooting.md) | Session errors, full slots, common symptoms |
+| | [FAQ](docs/faq.md) | Device listing, parallel runs, session reuse |
+| | [Roadmap](docs/roadmap.md) | Features in development and planned |
 
 Sample quick starts: [python/README.md](python/README.md), [javascript/README.md](javascript/README.md).
 
