@@ -19,9 +19,9 @@ The table lists your keys with their **Name**, **Level**, **Created** date, **Va
 
 1. Click **Generate API key**.
 2. Fill in the three required fields:
-   - **Key Level**: choose **User**. The dialog then shows the email of the account the key belongs to: that email is the username you send with the key. The hub does not accept Organization-level keys.
+   - **Key Level**: choose **User**. The dialog then shows the email of the account the key is created for: that email is the username you send with the key. The hub accepts User-level keys only.
    - **API key name**: a name that tells you where the key is used, for example `CI pipeline key`.
-   - **Expiry date**: the last day the key is valid. It defaults to one year from today; click the date to choose another. Past dates cannot be chosen.
+   - **Expiry date**: the last day the key is valid. It defaults to one year from today; click the date to choose another. Only today or a later date can be chosen.
 3. Click **Generate API key**.
 4. Copy the key when the portal shows it and store it straight away in your CI's secret store or in `.env` (see [Values](credentials.md#values)).
 
@@ -29,7 +29,7 @@ The table lists your keys with their **Name**, **Level**, **Created** date, **Va
 
 ## View keys
 
-The **API keys** tab shows each key's name, level, dates and status. It does not show the key value itself, so keep your own copy in a secret store.
+The **API keys** tab shows each key's name, level, dates and status. The key value itself is not listed, so store it in a secret store when it is created.
 
 ## Rotate a key
 
@@ -39,7 +39,7 @@ The portal has no rotate button. To replace a key:
 2. Put the new key into your CI secret store or `.env`, and check that a run passes with it.
 3. Revoke the old key (see below).
 
-Do this before the old key's **Valid until** date, so your runs never stop.
+Do this before the old key's **Valid until** date, so your runs continue without interruption.
 
 ## Revoke a key
 
@@ -55,8 +55,8 @@ Each key is valid until the date in its **Valid until** column. After that, gene
 ## Keep the key secret
 
 - Treat an API key like a password. Anyone who has it can use your organization's devices until it expires or is revoked.
-- Store it only in a secret store or in `.env`, never in source code, a shared document or a chat message.
-- Never print it to a log, and never send it to Mozark support.
+- Store it in a secret store or in `.env`, and keep it out of source code, shared documents and chat messages.
+- Keep it out of logs and out of support requests.
 - Give each pipeline or tool its own key, with a name that says where it is used, so you can revoke one without stopping the others.
 
 ---

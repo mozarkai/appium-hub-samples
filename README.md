@@ -1,6 +1,6 @@
 # Mozark Appium hub: samples and onboarding guide
 
-Run your Appium tests on real Android, iOS, webOS and Tizen devices hosted by Mozark. The hub *is* the Appium server: [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub). You do not need to install or start Appium on your machine. The hub speaks the W3C WebDriver protocol, capabilities use the `appium:` and `mozark:` prefixes, and every session appears in the portal at https://testinfra.mozark.ai, with video, screenshots and device logs. This repository holds ready-to-run Python and JavaScript samples and a guide that takes you from a new portal login to a passing first test in about 15 minutes.
+Run your Appium tests on real Android, iOS, webOS and Tizen devices hosted by Mozark. The hub *is* the Appium server: [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub). Appium runs on the hub; the tests connect to it with an Appium client. The hub speaks the W3C WebDriver protocol, capabilities use the `appium:` and `mozark:` prefixes, and every session appears in the portal at https://testinfra.mozark.ai. The samples turn on screen recording, screenshots and device logs for each session ([Mozark additional capabilities](docs/mozark-capabilities.md)). This repository holds ready-to-run Python and JavaScript samples and a guide that takes you from a new portal login to a passing first test in about 15 minutes.
 
 ## Prerequisites
 
@@ -34,7 +34,7 @@ Run your Appium tests on real Android, iOS, webOS and Tizen devices hosted by Mo
    ```
 
    The run ends with `PASS` and the session ID.
-6. **See your results** in the portal under **Automation > Appium Testing > View Sessions**. Screenshots are uploaded while the session runs, the video and logs after it ends ([Results](docs/getting-started.md#results)). To capture more (performance samples, webcam, network logs), see [Session options](docs/session-options.md).
+6. **See your results** in the portal under **Automation > Appium Testing > View Sessions**. Screenshots are uploaded while the session runs, the video and logs after it ends ([Results](docs/getting-started.md#results)). To capture more (performance samples, webcam, network logs), see [Mozark additional capabilities](docs/mozark-capabilities.md).
 
 ## Repo layout
 
@@ -70,11 +70,14 @@ What each sample does: [Getting started](docs/getting-started.md#overview). Ever
 | **Account and access** | [Workspace and devices](docs/workspace-and-devices.md) | Organization › App › Project; public and private devices |
 | | [User management](docs/user-management.md) | Roles, invites, role changes, removal |
 | | [API key management](docs/api-key-management.md) | Create, view, rotate, revoke, expiry |
-| **Devices** | [Device selection](docs/device-selection.md) | Automatic pick, pinning, device sets, device status, platforms |
+| **Devices** | [Supported platforms](docs/supported-platforms.md) | Android, iOS, webOS and Tizen: capabilities per platform, TV rules |
+| | [Device selection](docs/device-selection.md) | Automatic pick, pinning, device sets, device status |
+| | [Device policies](docs/device-policies.md) | Guarded screens, device reset after a session |
 | **Apps and file management** | [App upload and file management](docs/apps-and-file-management.md) | Portal upload, iOS re-signing, `fileId`, file management, API upload |
-| **Sessions** | [Appium client and capabilities](docs/appium-client-and-capabilities.md) | Client setup, hub URL format, organization scope, JSON capabilities, capabilities Mozark sets |
-| | [Session options](docs/session-options.md) | Recording, logs, webcam, TVs, performance and network capture, output files |
-| | [Session limits and device policies](docs/session-limits-and-device-policies.md) | Timeouts, command limits, parallel sessions, blocked features, device reset |
+| **Sessions** | [Appium client and capabilities](docs/appium-client-and-capabilities.md) | Client setup, hub URL format, organization scope, platform-managed capabilities, example capabilities |
+| | [Mozark additional capabilities](docs/mozark-capabilities.md) | `mozark:options`, `mozark:secret`, session outputs: recording, logs, webcam, performance and network capture |
+| | [Session files](docs/session-files.md) | When files arrive, where to find them, performance sample format |
+| | [Session limits](docs/session-limits.md) | Idle limit, longest session, command limits, parallel sessions |
 | **Reference and support** | [API reference](docs/api-reference.md) | Hub and file-store endpoints and their credentials |
 | | [Errors and troubleshooting](docs/errors-and-troubleshooting.md) | Session errors, full slots, common symptoms |
 | | [FAQ](docs/faq.md) | Device listing, parallel runs, session reuse |
@@ -84,14 +87,14 @@ Sample quick starts: [python/README.md](python/README.md), [javascript/README.md
 
 ## Support
 
-Contact Mozark support at **support@mozark.ai**. To help us answer quickly, include:
+Contact Mozark support at **support@mozark.ai**. To get a quick answer, include:
 
 - the session ID (printed by the samples at the end of each run),
 - the time of the run and your time zone,
 - the device model,
 - the full error message.
 
-Never include your portal token or API key. To report a security issue, see [SECURITY.md](SECURITY.md).
+Leave the portal token and API key out of support requests. To report a security issue, see [SECURITY.md](SECURITY.md).
 
 ## License
 

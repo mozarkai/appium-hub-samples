@@ -330,7 +330,7 @@ class MozarkClient:
         - `device_ids`: pick only among devices with these IDs.
         - `pin_device_id`: use exactly this device (`deviceIds` with this one ID).
         - `session_options`: more `mozark:options.additionalCapabilities` flags, such as
-          {"captureAppProfile": True} (docs/session-options.md). They are added to the
+          {"captureAppProfile": True} (docs/mozark-capabilities.md). They are added to the
           three recording flags `artifacts` turns on; a False value turns one of those off.
         """
         is_ios = platform == "ios"
@@ -490,7 +490,7 @@ class MozarkClient:
         - `device_filters` / `device_ids`: narrow the hub's pick (default: the environment).
         - `pin_device_ids`: try exactly these devices, in order (one per attempt).
         - `session_options`: more recording, webcam or performance flags
-          (docs/session-options.md), such as {"captureAppProfile": True}.
+          (docs/mozark-capabilities.md), such as {"captureAppProfile": True}.
         Returns the driver. Read the chosen device with `describe_device(driver)`.
         """
         # Imported here only so mozark_client can be imported without Appium installed.

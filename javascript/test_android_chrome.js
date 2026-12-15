@@ -158,7 +158,7 @@ function classifyStartError(error, refusal) {
 }
 
 // MOZARK_SESSION_OPTIONS="captureAppProfile,captureNetworkLogs" turns those session options on
-// (docs/session-options.md), next to the three recording options this sample always sends.
+// (docs/mozark-capabilities.md), next to the three recording options this sample always sends.
 function sessionOptionsFromEnv() {
   const options = {};
   for (const name of (process.env.MOZARK_SESSION_OPTIONS || "").split(",")) {

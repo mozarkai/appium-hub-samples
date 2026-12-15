@@ -28,7 +28,7 @@ The portal offers six roles:
 | `project.user` | Project |
 | `project.viewer` | Project |
 
-If you cannot see these pages or create API keys, ask your organization admin.
+If these pages or API key creation are not visible, ask your organization admin.
 
 If you are not sure which role a colleague needs, ask Mozark support before you invite them.
 
@@ -49,7 +49,7 @@ Everyone in one invitation gets the same role. To give people different roles, s
 2. Click **Manage role**.
 3. Choose the new role and click **Save**.
 
-You cannot change your own role: your own row has no actions button.
+Your own role is changed by another admin: your own row has no actions button.
 
 <img src="images/users-manage-role.png" alt="The Manage role dialog" width="513">
 

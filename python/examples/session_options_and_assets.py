@@ -1,7 +1,7 @@
 """Example, Android Chrome: performance capture, then list the session's files.
 
 Start with ../test_android_chrome.py. This one turns on more session options
-(../../docs/session-options.md):
+(../../docs/mozark-capabilities.md):
 - `captureAppProfile`: device and app performance samples, uploaded after the session.
 After `quit()` it waits for the uploads and lists the files.
 

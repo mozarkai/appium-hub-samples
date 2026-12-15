@@ -7,9 +7,9 @@ This guide takes you from a new portal login to a passing first test in about 15
 ## Overview
 
 - **Real devices.** Mozark hosts real Android, iOS, webOS and Tizen devices. You drive them with any Appium client.
-- **A hosted Appium server.** The hub *is* the Appium server: [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub). You do not need to install or start Appium on your machine.
+- **A hosted Appium server.** The hub *is* the Appium server: [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub). Appium runs on the hub; the tests connect to it with an Appium client.
 - **Standard WebDriver.** The hub speaks the W3C WebDriver protocol. Capabilities use the `appium:` and `mozark:` prefixes.
-- **Results in the portal.** Every session appears in the portal at https://testinfra.mozark.ai, with video, screenshots and device logs.
+- **Results in the portal.** Every session appears in the portal at https://testinfra.mozark.ai. The samples turn on screen recording, screenshots and device logs for each session ([Mozark additional capabilities](mozark-capabilities.md)).
 - **Ready-to-run samples:**
 
 | File | What it does |
@@ -58,7 +58,7 @@ node test_android_chrome.js
 ## Results
 
 - **In the portal:** **Automation > Appium Testing > View Sessions**. Screenshots are uploaded while the session runs; the video and the logs are uploaded after it ends, so allow some time before they appear.
-- **Recording options.** The samples turn on these flags under `mozark:options.additionalCapabilities`:
+- **Recording capabilities.** The samples turn on these capabilities under `mozark:options.additionalCapabilities`:
 
   ```json
   "additionalCapabilities": {
@@ -68,7 +68,7 @@ node test_android_chrome.js
   }
   ```
 
-- **More options.** Performance capture, webcam and network logs, and how to list a session's files through the API: [Session options](session-options.md).
+- **More outputs.** Performance capture, webcam and network logs: [Mozark additional capabilities](mozark-capabilities.md). Listing a session's files through the API: [Session files](session-files.md).
 
 ---
 

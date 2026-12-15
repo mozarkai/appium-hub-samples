@@ -6,7 +6,7 @@ Upload your `.apk` or `.ipa`, wait for iOS re-signing, find its `fileId` and man
 
 A native app test needs your app in your project's files first. Upload it once per build, in the portal or through the API. Either way you get a `fileId`, and a session installs the app with `appium:app = mzfile://<fileId>`.
 
-- Every file belongs to the project selected in the header ([Organization › App › Project](workspace-and-devices.md#organization--app--project)). Check it before you upload.
+- Every file is stored in the project selected in the header ([Organization › App › Project](workspace-and-devices.md#organization--app--project)). Check it before you upload.
 - A file name must be unique in the project. A second upload with the same name is refused, so give each build its own name (for example `myapp-1.4.2.apk`).
 - An iOS `.ipa` is re-signed by Mozark after the upload, by itself. Use its `fileId` only once re-signing has finished ([iOS re-signing: what you see](#ios-re-signing-what-you-see)). An Android `.apk` needs no re-signing.
 
@@ -29,7 +29,7 @@ A native app test needs your app in your project's files first. Upload it once p
 
    <img src="images/files-04-upload-ipa.png" alt="The Upload File dialog with an .ipa selected, showing the re-sign note" width="560">
 
-5. While the file is sent, the button reads **Uploading…** and **Cancel** is greyed out.
+5. While the file is sent, the button reads **Uploading…** and **Cancel** is grayed out.
 
    <img src="images/files-05a-uploading.png" alt="The dialog while the file uploads: Uploading…" width="560">
 
@@ -51,7 +51,7 @@ You can wait, or click **Close and monitor in file list**. When the re-sign is d
 
 <img src="images/files-06-uploaded.png" alt="After re-signing: the message and the file listed as Uploaded" width="800">
 
-While an `.ipa` is being re-signed, its **Status** reads **Resigning…** (orange) and its **Re-sign IPA** button is greyed out:
+While an `.ipa` is being re-signed, its **Status** reads **Resigning…** (orange) and its **Re-sign IPA** button is grayed out:
 
 <img src="images/files-05c-resigning-row.png" alt="An .ipa row while it is re-signed: Resigning…" width="800">
 
@@ -63,14 +63,14 @@ The status flow:
 | Re-signing | (none) | Dialog **Re-signing IPA…**; row **Resigning…** (orange) |
 | Ready | **Uploaded** (green) | **Uploaded** (green); details show `action: resigned` |
 
-**How long it takes.** The portal says 1–3 minutes for re-signing. For a small app (a 109 KB `.apk`, a 141 KB `.ipa`), typical times are:
+**How long it takes.** The portal says 1 to 3 minutes for re-signing. For a small app (a 109 KB `.apk`, a 141 KB `.ipa`), typical times are:
 
 - `.apk`: **Uploading…** for about 2 s, then **Uploaded**.
 - `.ipa` in the portal: **Uploading…** for about 3 s, then **Re-signing IPA…** for about 13 s; ready about 17 s after clicking **Upload**.
 - `.ipa` re-signed again with **Re-sign IPA**: **Resigning…** for about 12 s.
 - `.ipa` through the API: `meta.action` read `resigned` about 5 s after the upload.
 
-A larger app takes longer. Plan for the portal's 1–3 minutes, and wait for **Uploaded** (or `action: resigned`) before you start a session with the file.
+A larger app takes longer. Plan for the portal's 1 to 3 minutes, and wait for **Uploaded** (or `action: resigned`) before you start a session with the file.
 
 If re-signing fails, the status reads **Resign Failed** (red); see [When it fails](#when-it-fails).
 
@@ -99,7 +99,7 @@ Each row has these buttons (the labels below are the buttons' tooltips):
 | **Download** (blue arrow) | every row | Downloads the file. |
 | **Delete** (red bin) | every row | Deletes the file. |
 
-The details panel ([Find your fileId](#find-the-fileid)) offers the same **Download** and **Delete**, an **Edit** link for the Metadata, and a **Danger Zone** with **Permanently Delete** (*Permanently deletes the file and all associated data. This cannot be undone.*).
+The details panel ([Find the fileId](#find-the-fileid)) offers the same **Download** and **Delete**, an **Edit** link for the Metadata, and a **Danger Zone** with **Permanently Delete** (*Permanently deletes the file and all associated data. This cannot be undone.*).
 
 **Columns.** The column button left of **Upload File** opens **Toggle Columns**: tick or untick Name, Path, Status, Size, Uploaded and Uploaded By, or click **Show all**, then **Done**.
 
