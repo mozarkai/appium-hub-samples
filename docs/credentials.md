@@ -55,7 +55,7 @@ How the samples send it:
 
 - **Session start:** `username` and `apiKey` inside `mozark:options` (the hub also accepts the headers `X-Username` and `X-Api-Key`; the capability form works in every Appium client). Do not send `mozark:secret` with it.
 - **Device lists** (`/devices`, `/devices/free`): the headers `X-Username` and `X-Api-Key`.
-- **App upload** (the Mozark file store, used only for app uploads): the portal token. The file store refuses the API key (HTTP 401), so `test_native_app.py` also needs `MOZARK_TOKEN` (a fresh one from Quick Start). See [Upload your app](apps-and-uploads.md).
+- **App upload** (the Mozark file store, used only for app uploads): the portal token, or the same API key headers. `test_native_app.py` sends the token when `MOZARK_TOKEN` is set, and the API key otherwise. See [Upload your app](apps-and-uploads.md).
 
 When both credentials are set, the samples use the API key.
 
@@ -77,10 +77,10 @@ Copy `.env.example` to `.env` in the folder you will run (`python/` or `javascri
 |---|---|
 | `MOZARK_USERNAME` | API key option. The email of the user who created the key ([API key (recommended)](#api-key-recommended)) |
 | `MOZARK_API_KEY` | API key option. Admin Portal > Integrations > API keys > Generate API key ([API key (recommended)](#api-key-recommended)) |
-| `MOZARK_TOKEN` | Portal token option, for quick trials: Appium Testing > Quick Start > Authentication ([Portal token (trials)](#portal-token-trials)). Also used for app uploads. |
+| `MOZARK_TOKEN` | Portal token option, for quick trials: Appium Testing > Quick Start > Authentication ([Portal token (trials)](#portal-token-trials)). Used for app uploads when set. |
 | `MOZARK_ORG_ID` | Your organization ID (`orgId`): Admin Portal > Organizations > copy ([Your IDs](#your-ids)) |
 | `MOZARK_PROJECT_ID` | Your project ID (`projectId`): Admin Portal > Projects > copy, or the hub URL on Appium Testing > Quick Start ([Your IDs](#your-ids)) |
-| `MOZARK_APP_ID` | Your app ID (`appId`), required: Admin Portal > Apps > copy. This is the app (workspace) in the Mozark portal, not your Android package name or iOS bundle ID. |
+| `MOZARK_APP_ID` | Your app ID (`appId`): Admin Portal > Apps > copy. The hub does not require an `appId` (it refuses a blank one), but the samples read it from here. This is the app (workspace) in the Mozark portal, not your Android package name or iOS bundle ID. |
 | `MOZARK_HUB_URL` | Optional. Default [https://appium-hub.mozark.ai](https://appium-hub.mozark.ai) |
 | `MOZARK_FILES_URL` | Python only, optional. The Mozark file store, used only for app uploads. Default [https://api-testinfra.mozark.ai/files](https://api-testinfra.mozark.ai/files) |
 | `MOZARK_APP_FILE` | Python only, `test_native_app.py`: the path to your `.apk` (Android) or `.ipa` (iOS) |

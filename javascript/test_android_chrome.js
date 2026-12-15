@@ -13,6 +13,21 @@ const AUTH_UNAVAILABLE_BACKOFF_MS = 5000;
 // Idle limit in seconds (default 15 min, maximum 30 min). Set it explicitly.
 const NEW_COMMAND_TIMEOUT_SECONDS = 600;
 
+// HTTP statuses of the hub's session-start answers (docs/errors-and-troubleshooting.md).
+// 409 is "Failed to start session": a plan limit (429 inside, do not retry), an access refusal
+// (another 4xx inside, do not retry) or a host that could not start the session (retry). 423 is a busy device or no free match, and 503 says nothing was
+// started and to ask again. 400, 403 and 404 are request problems.
+const HTTP_UNAUTHORIZED = 401;
+const HTTP_REQUEST_PROBLEMS = [400, 403, 404];
+const HTTP_START_FAILED = 409;
+const HTTP_BUSY = 423;
+const HTTP_SERVER_ERROR = 500;
+const HTTP_UNAVAILABLE = 503;
+// The refusal rides inside the 409 body: details.response is the start gate's own answer.
+// statusCode 429 is a plan limit (body.message says which, body.quota may hold the numbers);
+// another 4xx, such as 403, is an access refusal.
+const QUOTA_REFUSED_STATUS = 429;
+
 // What a failed session start says, read from the hub's answer text. WebdriverIO shows the
 // message only, not the hub's error code, so each answer is matched on its message.
 const UNAUTHORIZED_PATTERN = /Unauthori[sz]ed/;
@@ -56,9 +71,6 @@ function deviceFiltersFromEnv() {
   return filters;
 }
 
-// OPTIONAL. The organization's free Android devices, from the hub's POST /devices/free.
-// Not needed to start a session: by default the hub picks a free device itself.
-// Rows whose deviceParameters.deviceStatus is not "free" are left out.
 // First line of an error, cut to `limit`. Raw device data (e.g. a pairing record) is never shown.
 function safeFirstLine(message, limit) {
   const line = String(message).split("\n")[0];
@@ -68,6 +80,9 @@ function safeFirstLine(message, limit) {
   return line.slice(0, limit);
 }
 
+// OPTIONAL. The organization's free Android devices, from the hub's POST /devices/free.
+// Not needed to start a session: by default the hub picks a free device itself.
+// Rows whose deviceParameters.deviceStatus is not "free" are left out.
 async function listFreeAndroidDevices(cfg) {
   const response = await fetch(`${cfg.hubUrl}/devices/free`, {
     method: "POST",
@@ -87,15 +102,51 @@ async function listFreeAndroidDevices(cfg) {
     throw new Error(`list free devices failed: HTTP ${response.status}`);
   }
   const body = await response.json();
-  // Each row has uuid, serial, brand, modelName, osVersion, deviceParameters and pool ("public" | "private").
+  // Each row has uuid (the device ID), brand, modelName, osVersion, deviceParameters and pool ("public" | "private").
   return (body.devices ?? []).filter((row) => row.deviceParameters?.deviceStatus === "free");
 }
 
-// A device's ID is the row's uuid. Pin with it (appium:udid) or list it in deviceIds.
+// The device ID is the row's uuid. Send it in mozark:options.device.deviceIds.
 const deviceId = (row) => row.uuid;
 
-// Sorts a failed start. Only busy, offline, auth_unavailable and device are retried.
-function classifyStartError(error) {
+// What a 409 body says about the refusal: details.response is the start gate's own answer.
+function startRefusal(body) {
+  return body?.details?.response;
+}
+
+// The refusal's own message, verbatim, plus body.quota when it holds one.
+function startRefusalText(body) {
+  const inner = startRefusal(body)?.body;
+  const text = inner?.message || "the start was refused";
+  return inner?.quota ? `${text} (quota: ${JSON.stringify(inner.quota)})` : text;
+}
+
+// The kind of a 409: "plan_limit", "request" (an access refusal) or "device".
+function classifyStartFailed(body) {
+  const status = startRefusal(body)?.statusCode;
+  if (status === QUOTA_REFUSED_STATUS) return "plan_limit";
+  if (Number.isInteger(status) && status >= 400 && status < 500) return "request";
+  return "device";
+}
+
+// The kind the hub's HTTP status says, or undefined when the status does not decide.
+function classifyRefusal(refusal) {
+  if (!refusal) return undefined;
+  const { status, body } = refusal;
+  if (status === HTTP_UNAUTHORIZED) return "unauthorized";
+  if (HTTP_REQUEST_PROBLEMS.includes(status)) return "request";
+  if (status === HTTP_START_FAILED) return classifyStartFailed(body);
+  if (status === HTTP_BUSY) return "busy";
+  if (status === HTTP_SERVER_ERROR) return "device";
+  if (status === HTTP_UNAVAILABLE) return AUTH_UNAVAILABLE_PATTERN.test(JSON.stringify(body)) ? "auth_unavailable" : "offline";
+  return undefined;
+}
+
+// Sorts a failed start. Only busy, offline, auth_unavailable and device are retried. `refusal` is
+// the hub's HTTP status and answer; without it the answer's message text decides.
+function classifyStartError(error, refusal) {
+  const byStatus = classifyRefusal(refusal);
+  if (byStatus) return byStatus;
   const text = String(error.message);
   if (UNAUTHORIZED_PATTERN.test(text)) return "unauthorized";
   if (REQUEST_PROBLEM_PATTERN.test(text)) return "request";
@@ -106,16 +157,30 @@ function classifyStartError(error) {
   return "request";
 }
 
+// MOZARK_SESSION_OPTIONS="captureAppProfile,captureNetworkLogs" turns those session options on
+// (docs/session-options.md), next to the three recording options this sample always sends.
+function sessionOptionsFromEnv() {
+  const options = {};
+  for (const name of (process.env.MOZARK_SESSION_OPTIONS || "").split(",")) {
+    if (name.trim()) options[name.trim()] = true;
+  }
+  return options;
+}
+
 async function startSession(cfg, pinDeviceIds) {
   const hub = new URL(cfg.hubUrl);
   // Default: MAX_ATTEMPTS tries, the hub picks a device each time.
   // With pinDeviceIds: one try per listed device, in order.
   const targets = pinDeviceIds.length ? pinDeviceIds.slice(0, MAX_ATTEMPTS) : Array(MAX_ATTEMPTS).fill(undefined);
   let lastError;
-  for (const [index, udid] of targets.entries()) {
-    console.log(`Attempt ${index + 1}/${targets.length} (${udid ?? "hub picks a device"})`);
+  for (const [index, pinDeviceId] of targets.entries()) {
+    console.log(`Attempt ${index + 1}/${targets.length} (${pinDeviceId ?? "hub picks a device"})`);
     const device = { platform: "android", ...cfg.deviceFilters };
-    if (cfg.deviceIds.length) device.deviceIds = cfg.deviceIds;
+    // One device ID in deviceIds means exactly that device.
+    if (pinDeviceId) device.deviceIds = [pinDeviceId];
+    else if (cfg.deviceIds.length) device.deviceIds = cfg.deviceIds;
+    // The hub's refusal of the new-session request (status and answer), kept for the classification.
+    let refusal;
     try {
       const driver = await remote({
         protocol: hub.protocol.replace(":", ""),
@@ -128,12 +193,15 @@ async function startSession(cfg, pinDeviceIds) {
         logLevel: "warn",
         // WebdriverIO asks again up to 3 times by default. This sample decides itself.
         connectionRetryCount: 0,
+        transformResponse: (response) => {
+          if (response.statusCode >= 400) refusal = { status: response.statusCode, body: response.body };
+          return response;
+        },
         capabilities: {
           platformName: "Android",
           "appium:automationName": "UiAutomator2",
           "appium:chromedriverAutodownload": true,
           "appium:newCommandTimeout": NEW_COMMAND_TIMEOUT_SECONDS,
-          ...(udid ? { "appium:udid": udid } : {}),
           browserName: "Chrome",
           // API key: username + apiKey inside mozark:options. Token: mozark:secret.
           ...(cfg.username && cfg.apiKey ? {} : { "mozark:secret": cfg.token }),
@@ -148,6 +216,7 @@ async function startSession(cfg, pinDeviceIds) {
               recordDeviceScreen: true,
               captureDeviceScreenShots: true,
               captureDeviceLogs: true,
+              ...cfg.sessionOptions,
             },
           },
         },
@@ -155,9 +224,14 @@ async function startSession(cfg, pinDeviceIds) {
       return driver;
     } catch (error) {
       lastError = error;
-      const kind = classifyStartError(error);
-      const firstLine = safeFirstLine(error.message, 160);
+      const kind = classifyStartError(error, refusal);
+      const firstLine = refusal?.status === HTTP_START_FAILED && kind === "request"
+        ? startRefusalText(refusal.body)
+        : safeFirstLine(error.message, 160);
       if (kind === "unauthorized") throw new Error(unauthorizedMessage(cfg));
+      if (kind === "plan_limit") {
+        throw new Error(`The plan limit refused the session start: ${startRefusalText(refusal.body)}. Another device does not help; see docs/errors-and-troubleshooting.md.`);
+      }
       if (kind === "request") {
         throw new Error(`Session request rejected: ${firstLine}. This is a request problem, not a device problem; see docs/errors-and-troubleshooting.md.`);
       }
@@ -166,8 +240,8 @@ async function startSession(cfg, pinDeviceIds) {
         console.warn("The service is briefly unavailable (HTTP 503); retrying in 5 s");
         backoffMs = AUTH_UNAVAILABLE_BACKOFF_MS;
       } else if (kind === "busy") console.warn("No free device matched (HTTP 423, the device is busy); retrying");
-      else if (kind === "offline") console.warn("The chosen device is offline (HTTP 503); retrying");
-      else console.warn(`The device could not start an Appium session (${firstLine}); retrying on another device`);
+      else if (kind === "offline") console.warn("The hub could not reach a device host (HTTP 503); retrying");
+      else console.warn(`The device or its host could not start the session (${firstLine}); retrying on another device`);
       if (index < targets.length - 1) await new Promise((resolve) => setTimeout(resolve, backoffMs));
     }
   }
@@ -197,6 +271,7 @@ async function main() {
   }
 
   cfg.deviceFilters = deviceFiltersFromEnv();
+  cfg.sessionOptions = sessionOptionsFromEnv();
   cfg.deviceIds = (process.env.MOZARK_DEVICE_IDS || "").split(",").map((v) => v.trim()).filter(Boolean);
 
   // Default: no device call, the hub picks. Optional: list and pin.
@@ -231,7 +306,7 @@ async function main() {
       } catch (error) {
         console.warn("deleteSession failed (the device is still released):", error.message);
       }
-      console.log(`Session ${sessionId} ended. Results: portal > Appium Testing > Sessions`);
+      console.log(`Session ${sessionId} ended. Results: portal > Automation > Appium Testing > View Sessions`);
     }
   }
 }

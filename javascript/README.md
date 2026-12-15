@@ -8,4 +8,4 @@ cp .env.example .env          # then fill in .env (see ../docs/credentials.md#yo
 node test_android_chrome.js   # or: npm run test:android-chrome
 ```
 
-Set `MOZARK_PIN_FREE_DEVICE=1` to list free devices and pin one ([Choosing a device](../docs/choosing-a-device.md)). If a run fails, see [Errors and troubleshooting](../docs/errors-and-troubleshooting.md). [← Back to README](../README.md)
+Set `MOZARK_PIN_FREE_DEVICE=1` to list free devices and pin one ([Choosing a device](../docs/choosing-a-device.md)). Set `MOZARK_SESSION_OPTIONS` (for example `captureAppProfile`) to turn on more [session options](../docs/session-options.md). If a run fails, see [Errors and troubleshooting](../docs/errors-and-troubleshooting.md). [← Back to README](../README.md)

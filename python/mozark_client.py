@@ -1,16 +1,17 @@
-"""Helpers for the Mozark Appium hub: capabilities, session start, app upload.
+"""Helpers for the Mozark Appium hub: capabilities, session start, app upload, session files.
 
 Every endpoint and capability used here is described in ../docs/ (start at ../README.md).
 The credential (API key, or token) is read from the environment and is never printed or logged.
 """
 
+import json
 import logging
 import os
 import re
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 import requests
 from dotenv import load_dotenv
@@ -26,6 +27,10 @@ def _project_connection(hub_url: str, project_id: str):
     The hub reads `projectId` from the query string of `POST /wd/hub/session`.
     Every other command is routed by its session id, so it needs no query.
 
+    It also keeps the hub's refusal of that request (`last_refusal`: the HTTP status and
+    the raw answer text). Appium clients raise only the message, but a few refusals are
+    told apart by what the answer body holds, such as a plan limit that refuses the start (409).
+
     This relies on `AppiumConnection._request` of Appium-Python-Client, which is why
     the version is pinned in requirements.txt. Upgrade both together and re-run a sample.
     """
@@ -34,10 +39,19 @@ def _project_connection(hub_url: str, project_id: str):
     from appium.webdriver.appium_connection import AppiumConnection
 
     class _ProjectConnection(AppiumConnection):
+        last_refusal: Optional[Tuple[int, str]] = None
+
         def _request(self, method, url, body=None):
-            if method == "POST" and url.rstrip("/").endswith("/session"):
+            is_new_session = method == "POST" and url.rstrip("/").endswith("/session")
+            if is_new_session:
                 url = f"{url}?projectId={quote(project_id)}"
-            return super()._request(method, url, body=body)
+                self.last_refusal = None
+            result = super()._request(method, url, body=body)
+            if is_new_session and isinstance(result, dict):
+                status = result.get("status")
+                if isinstance(status, int) and status >= 400:
+                    self.last_refusal = (status, str(result.get("value")))
+            return result
 
     return _ProjectConnection(hub_url, keep_alive=True)
 
@@ -52,6 +66,15 @@ class NoFreeDeviceError(RuntimeError):
 
 class SessionRequestRejectedError(RuntimeError):
     """The hub rejected the session request. Fix the request: asking again cannot help."""
+
+
+class PlanLimitReachedError(RuntimeError):
+    """The plan's limit refused the session start: all parallel slots in use, or no sessions
+    or session time left for the billing period.
+
+    Another device does not help and asking again at once does not either. The message is the
+    refusal's own text.
+    """
 
 
 @dataclass(frozen=True)
@@ -90,24 +113,31 @@ class MozarkSettings:
         return bool(self.username and self.api_key)
 
     @property
+    def upload_uses_api_key(self) -> bool:
+        """True when uploads send the API key pair: no token is set."""
+        return not self.token and self.uses_api_key
+
+    @property
     def auth_headers(self) -> Dict[str, str]:
-        """Credential headers for the hub's /devices routes: the API key pair, else the token."""
+        """Credential headers for the hub's /devices and /assets routes: the API key pair, else the token."""
         if self.uses_api_key:
             return {"X-Username": str(self.username), "X-Api-Key": str(self.api_key)}
         return {"Authorization": f"Bearer {self.token}"}
 
     @property
     def upload_headers(self) -> Dict[str, str]:
-        """Credential headers for the file store: always the Bearer token.
+        """Credential headers for the file store: the Bearer token when one is set, else the API key pair.
 
-        The file store refuses the API key headers (HTTP 401), so uploads need the token.
+        The file store accepts either. A token wins when both are set.
         """
-        if not self.token:
-            raise MozarkConfigError(
-                "App upload uses the portal token. Set MOZARK_TOKEN "
-                "(Appium Testing > Quick Start > Authentication); the file store does not accept the API key."
-            )
-        return {"Authorization": f"Bearer {self.token}"}
+        if self.token:
+            return {"Authorization": f"Bearer {self.token}"}
+        if self.uses_api_key:
+            return {"X-Username": str(self.username), "X-Api-Key": str(self.api_key)}
+        raise MozarkConfigError(
+            "App upload needs a credential. Set MOZARK_USERNAME + MOZARK_API_KEY, or MOZARK_TOKEN "
+            "(Appium Testing > Quick Start > Authentication)."
+        )
 
     def __repr__(self) -> str:
         # Never show the token or the API key.
@@ -138,6 +168,11 @@ class MozarkClient:
     # The default is 15 min and the maximum 30 min. Set it explicitly.
     _NEW_COMMAND_TIMEOUT_SECONDS = 600
     _BACKOFF_SECONDS = 15
+    # Session files are uploaded after the session ends. The Android performance samples
+    # come last, within about 15 min, so we ask for up to 20 min, every 30 s.
+    _ASSETS_TIMEOUT_SECONDS = 1200
+    _ASSETS_POLL_SECONDS = 30
+    _ASSET_KINDS = frozenset({"outputs", "screenshots"})
     _AUTH_UNAVAILABLE_BACKOFF_SECONDS = 5
     # The file store can answer an error as HTTP 200 with a small JSON body
     # {"status_code": <int>, "status_message": <text>}. Larger bodies are never read as one.
@@ -155,6 +190,23 @@ class MozarkClient:
     _BUSY_MARKERS = ("is not available (status", "Failed to acquire a free device")
     _OFFLINE_MARKERS = ("not routable",)
     _AUTH_UNAVAILABLE_MARKER = "temporarily unavailable"
+    # HTTP statuses of the hub's session-start answers (docs/errors-and-troubleshooting.md).
+    # 409 is "Failed to start session": a plan limit (429 inside, do not retry), an access
+    # refusal (another 4xx inside, do not retry) or a host that could not start the session
+    # (retry). 423 is a busy device or no free match, and 503 says
+    # nothing was started and to ask again after Retry-After. 400, 403 and 404 are request
+    # problems.
+    _HTTP_UNAUTHORIZED = 401
+    _HTTP_REQUEST_PROBLEMS = (400, 403, 404)
+    _HTTP_START_FAILED = 409
+    _HTTP_BUSY = 423
+    _HTTP_SERVER_ERROR = 500
+    _HTTP_UNAVAILABLE = 503
+    # The refusal rides inside the 409 body: details.response is the start gate's own answer.
+    # statusCode 429 is a plan limit (body.message says which, body.quota may hold the numbers);
+    # another 4xx, such as 403, is an access refusal.
+    _QUOTA_REFUSED_STATUS = 429
+    _CLIENT_ERROR_STATUSES = range(400, 500)
     # Environment variables whose value is never echoed in an error.
     _SECRET_ENV_NAMES = frozenset({"MOZARK_API_KEY", "MOZARK_TOKEN", "MOZARK_USERNAME"})
 
@@ -223,7 +275,7 @@ class MozarkClient:
         Not needed to start a session: by default the hub picks a free device itself.
         Use this to see what is free or to pin one (`start_session(pin_device_ids=...)`).
         `filters` are hub device filters: brand, modelName, modelNumber, osVersion,
-        city, country, network. Each row has `uuid`, `serial`, `brand`, `modelName`,
+        city, country, network. Each row has `uuid` (the device ID), `brand`, `modelName`,
         `osVersion`, `platform`, `deviceParameters` and `pool` ("public" or "private").
         Rows whose `deviceParameters.deviceStatus` is not "free" are left out.
         Raises NoFreeDeviceError when nothing is left.
@@ -252,7 +304,7 @@ class MozarkClient:
 
     @staticmethod
     def device_id(row: Dict[str, Any]) -> str:
-        """The device's ID: the row's `uuid`. Pin with it (`appium:udid`) or list it in `deviceIds`."""
+        """The device ID: the row's `uuid`. Send it in `mozark:options.device.deviceIds`."""
         return str(row["uuid"])
 
     # ---- capabilities --------------------------------------------------
@@ -263,10 +315,11 @@ class MozarkClient:
         *,
         device_filters: Optional[Dict[str, Any]] = None,
         device_ids: Optional[List[str]] = None,
-        udid: Optional[str] = None,
+        pin_device_id: Optional[str] = None,
         browser: Optional[str] = None,
         app_file_id: Optional[str] = None,
         artifacts: bool = True,
+        session_options: Optional[Dict[str, bool]] = None,
     ) -> Dict[str, Any]:
         """W3C capabilities (without the credential) that let the hub pick the device.
 
@@ -275,13 +328,18 @@ class MozarkClient:
           {"brand": "Samsung", "modelName": "Galaxy S21", "osVersion": "13"}.
           Without it, the MOZARK_DEVICE_* values from the environment are used.
         - `device_ids`: pick only among devices with these IDs.
-        - `udid`: pin exactly the device with this ID (`appium:udid`).
+        - `pin_device_id`: use exactly this device (`deviceIds` with this one ID).
+        - `session_options`: more `mozark:options.additionalCapabilities` flags, such as
+          {"captureAppProfile": True} (docs/session-options.md). They are added to the
+          three recording flags `artifacts` turns on; a False value turns one of those off.
         """
         is_ios = platform == "ios"
         filters = self.settings.device_filters if device_filters is None else device_filters
         ids = self.settings.device_ids if device_ids is None else device_ids
         device: Dict[str, Any] = {"platform": platform, **filters}
-        if ids:
+        if pin_device_id:
+            device["deviceIds"] = [pin_device_id]
+        elif ids:
             device["deviceIds"] = list(ids)
         caps: Dict[str, Any] = {
             "platformName": "iOS" if is_ios else "Android",
@@ -297,14 +355,16 @@ class MozarkClient:
                 "device": device,
             },
         }
-        if udid:
-            caps["appium:udid"] = udid
+        additional: Dict[str, bool] = {}
         if artifacts:
-            caps["mozark:options"]["additionalCapabilities"] = {
-                "recordDeviceScreen": True,
-                "captureDeviceScreenShots": True,
-                "captureDeviceLogs": True,
-            }
+            additional.update(
+                recordDeviceScreen=True,
+                captureDeviceScreenShots=True,
+                captureDeviceLogs=True,
+            )
+        additional.update(session_options or {})
+        if additional:
+            caps["mozark:options"]["additionalCapabilities"] = additional
         if browser:
             caps["browserName"] = browser
         if browser == "Chrome":
@@ -359,7 +419,7 @@ class MozarkClient:
                 },
                 timeout=self._UPLOAD_TIMEOUT_SECONDS,
             )
-        self._raise_for_status(response, "upload app")
+        self._raise_for_status(response, "upload app", api_key=self.settings.upload_uses_api_key)
         file_id = self._json_body(response).get("fileId")
         if not file_id:
             raise RuntimeError(f"'upload app' failed: the file store answered without a fileId: {response.text[:300]}")
@@ -375,7 +435,7 @@ class MozarkClient:
             headers=self.settings.upload_headers,
             timeout=self._REQUEST_TIMEOUT_SECONDS,
         )
-        self._raise_for_status(response, "read file")
+        self._raise_for_status(response, "read file", api_key=self.settings.upload_uses_api_key)
         return self._json_body(response)
 
     def wait_until_resigned(self, file_id: str, timeout_seconds: int = _RESIGN_TIMEOUT_SECONDS) -> None:
@@ -412,19 +472,25 @@ class MozarkClient:
         device_filters: Optional[Dict[str, Any]] = None,
         device_ids: Optional[List[str]] = None,
         pin_device_ids: Optional[List[str]] = None,
+        session_options: Optional[Dict[str, bool]] = None,
         max_attempts: int = 3,
     ):
         """Create a session. By default the hub picks a free device of your organization.
 
-        Asked again, up to `max_attempts` times, only when the answer says the device
-        is the problem: the device is busy, offline, could not start Appium (HTTP 500
-        `unknown error`), or the service is briefly unavailable (503, retry after 5 s).
-        Everything else (wrong credential, bad scope, unknown or inaccessible device,
-        bad filter) is a request problem and raises at once.
+        Asked again, up to `max_attempts` times, only when the answer says a later try
+        can work: the device is busy (423), the host could not start the session (409),
+        the device could not start Appium (500 `unknown error`), or the service is
+        briefly unavailable (503). Everything else (wrong credential, bad scope, unknown
+        or inaccessible device, bad filter) is a request problem and raises at once.
+        A plan limit (409 with a 429 inside) raises `PlanLimitReachedError` at once, showing the
+        refusal's own message; an access refusal (409 with another 4xx inside) raises
+        `SessionRequestRejectedError`.
 
         - default: send `platform` + scope; each try lets the hub pick again.
         - `device_filters` / `device_ids`: narrow the hub's pick (default: the environment).
         - `pin_device_ids`: try exactly these devices, in order (one per attempt).
+        - `session_options`: more recording, webcam or performance flags
+          (docs/session-options.md), such as {"captureAppProfile": True}.
         Returns the driver. Read the chosen device with `describe_device(driver)`.
         """
         # Imported here only so mozark_client can be imported without Appium installed.
@@ -434,23 +500,24 @@ class MozarkClient:
 
         targets: List[Optional[str]] = list(pin_device_ids or [])[:max_attempts] or [None] * max_attempts
         last_error: Optional[Exception] = None
-        for attempt, udid in enumerate(targets, start=1):
-            logger.info("Attempt %d/%d (%s)", attempt, len(targets), udid or "hub picks a device")
+        for attempt, pin_device_id in enumerate(targets, start=1):
+            logger.info("Attempt %d/%d (%s)", attempt, len(targets), pin_device_id or "hub picks a device")
             caps = self.build_capabilities(
                 platform,
                 device_filters=device_filters,
                 device_ids=device_ids,
-                udid=udid,
+                pin_device_id=pin_device_id,
                 browser=browser,
                 app_file_id=app_file_id,
+                session_options=session_options,
             )
             options = AppiumOptions().load_capabilities(self.with_credential(caps))
+            connection = _project_connection(self.settings.wd_hub_url, self.settings.project_id)
             try:
-                connection = _project_connection(self.settings.wd_hub_url, self.settings.project_id)
                 driver = webdriver.Remote(command_executor=connection, options=options)
             except WebDriverException as error:
                 last_error = error
-                backoff = self._backoff_for(error)
+                backoff = self._backoff_for(error, connection.last_refusal)
                 if attempt < len(targets):
                     time.sleep(backoff)
                 continue
@@ -462,12 +529,73 @@ class MozarkClient:
             "Every matching device may be busy; wait a moment and retry."
         )
 
-    def classify_start_error(self, error: Exception) -> str:
-        """Sort a failed session start: 'unauthorized', 'request', 'auth_unavailable',
-        'busy', 'offline' or 'device' (the device could not start Appium).
+    # ---- session files -------------------------------------------------
 
-        Only the last four are retried.
+    def list_assets(self, session_id: str, kind: str = "outputs") -> List[Dict[str, Any]]:
+        """The files of a finished session, from the hub's GET /assets/<session-id>/<kind>.
+
+        `kind` is "outputs" (logs, recordings, performance samples, network logs) or
+        "screenshots". Each entry is a dict with `fileName`. The hub's answer holds `data.list`,
+        file names as text; an answer with `data.files` as dicts is read too.
+        Files are uploaded after the session ends, so a list made right after `quit()`
+        can be empty or partial: see `wait_for_assets`. Same credential as the device list.
         """
+        if kind not in self._ASSET_KINDS:
+            raise ValueError(f"kind must be one of {sorted(self._ASSET_KINDS)}, not {kind!r}")
+        response = requests.get(
+            f"{self.settings.hub_url}/assets/{session_id}/{kind}",
+            headers=self.settings.auth_headers,
+            timeout=self._REQUEST_TIMEOUT_SECONDS,
+        )
+        self._raise_for_status(response, f"list session {kind}", api_key=self.settings.uses_api_key)
+        data = self._json_body(response).get("data") or {}
+        items = data.get("list") or data.get("files") or []
+        if not isinstance(items, list):
+            return []
+        return [
+            item if isinstance(item, dict) else {"fileName": str(item)}
+            for item in items
+            if isinstance(item, (dict, str))
+        ]
+
+    def wait_for_assets(
+        self,
+        session_id: str,
+        kind: str = "outputs",
+        *,
+        timeout_seconds: int = _ASSETS_TIMEOUT_SECONDS,
+        until_file_ending: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        """Ask for the session's files until some are listed, or `timeout_seconds` pass.
+
+        Returns the files listed so far (an empty list after the timeout). More files can
+        still arrive after the first ones: a long recording uploads last, and the Android
+        performance samples come up to about 15 minutes after the session ends (hence the
+        20 minute default). With `until_file_ending` (such as "_cpu.txt") it keeps asking
+        until a file whose name ends with it is listed, so a partial list is not returned.
+        """
+        deadline = time.monotonic() + timeout_seconds
+        while True:
+            files = self.list_assets(session_id, kind)
+            ready = bool(files) and (
+                until_file_ending is None
+                or any(str(item.get("fileName", "")).endswith(until_file_ending) for item in files)
+            )
+            if ready or time.monotonic() >= deadline:
+                return files
+            time.sleep(self._ASSETS_POLL_SECONDS)
+
+    def classify_start_error(self, error: Exception, refusal: Optional[Tuple[int, str]] = None) -> str:
+        """Sort a failed session start: 'unauthorized', 'request', 'plan_limit',
+        'auth_unavailable', 'busy', 'offline' or 'device' (the device or its host could
+        not start the session).
+
+        Only the last four are retried. `refusal` is the hub's HTTP status and raw answer
+        (`_project_connection`); without it the answer's message text decides.
+        """
+        by_status = self._classify_refusal(refusal)
+        if by_status:
+            return by_status
         text = str(error)
         if self._UNAUTHORIZED_PATTERN.search(text):
             return "unauthorized"
@@ -485,10 +613,66 @@ class MozarkClient:
             return "device"
         return "request"
 
-    def _backoff_for(self, error: Exception) -> int:
+    def _classify_refusal(self, refusal: Optional[Tuple[int, str]]) -> Optional[str]:
+        """The kind a refusal's HTTP status says, or None when the status does not decide."""
+        if refusal is None:
+            return None
+        status, body = refusal
+        if status == self._HTTP_UNAUTHORIZED:
+            return "unauthorized"
+        if status in self._HTTP_REQUEST_PROBLEMS:
+            return "request"
+        if status == self._HTTP_START_FAILED:
+            return self._classify_start_failed(body)
+        if status == self._HTTP_BUSY:
+            return "busy"
+        if status == self._HTTP_SERVER_ERROR:
+            return "device"
+        if status == self._HTTP_UNAVAILABLE:
+            return "auth_unavailable" if self._AUTH_UNAVAILABLE_MARKER in body else "offline"
+        return None
+
+    @classmethod
+    def _classify_start_failed(cls, body: str) -> str:
+        """The kind of a 409: 'plan_limit', 'request' (an access refusal) or 'device'."""
+        status = (cls._start_refusal(body) or {}).get("statusCode")
+        if status == cls._QUOTA_REFUSED_STATUS:
+            return "plan_limit"
+        if isinstance(status, int) and status in cls._CLIENT_ERROR_STATUSES:
+            return "request"
+        return "device"
+
+    @staticmethod
+    def _start_refusal(body: str) -> Optional[Dict[str, Any]]:
+        """The `details.response` of a 409 body (the start gate's own answer), else None."""
+        try:
+            answer = json.loads(body)
+        except ValueError:
+            return None
+        details = answer.get("details") if isinstance(answer, dict) else None
+        response = details.get("response") if isinstance(details, dict) else None
+        return response if isinstance(response, dict) else None
+
+    @classmethod
+    def _start_refusal_text(cls, body: str) -> str:
+        """The refusal's own message, verbatim, plus `quota` when it holds one."""
+        inner = (cls._start_refusal(body) or {}).get("body")
+        inner = inner if isinstance(inner, dict) else {}
+        text = str(inner.get("message") or "the start was refused")
+        quota = inner.get("quota")
+        return f"{text} (quota: {json.dumps(quota)})" if quota else text
+
+    def _backoff_for(self, error: Exception, refusal: Optional[Tuple[int, str]] = None) -> int:
         """Log what happened and return the seconds to wait; raise when asking again cannot help."""
-        kind = self.classify_start_error(error)
+        kind = self.classify_start_error(error, refusal)
         first_line = self._safe_first_line(error, 160)
+        if kind == "plan_limit" and refusal:
+            raise PlanLimitReachedError(
+                f"The plan limit refused the session start: {self._start_refusal_text(refusal[1])}. "
+                "Another device does not help; see docs/errors-and-troubleshooting.md."
+            ) from error
+        if kind == "request" and refusal and refusal[0] == self._HTTP_START_FAILED:
+            first_line = self._start_refusal_text(refusal[1])
         if kind == "unauthorized":
             raise PermissionError(
                 "401 on session start: "
@@ -509,9 +693,9 @@ class MozarkClient:
         if kind == "busy":
             logger.warning("No free device matched (HTTP 423, the device is busy); retrying")
         elif kind == "offline":
-            logger.warning("The chosen device is offline (HTTP 503); retrying")
+            logger.warning("The hub could not reach a device host (HTTP 503); retrying")
         else:
-            logger.warning("The device could not start an Appium session (%s); retrying on another device", first_line)
+            logger.warning("The device or its host could not start the session (%s); retrying on another device", first_line)
         return self._BACKOFF_SECONDS
 
     @staticmethod

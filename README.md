@@ -1,6 +1,6 @@
 # Mozark Appium hub: samples and onboarding guide
 
-Run your Appium tests on real Android and iOS devices hosted by Mozark. The hub *is* the Appium server: [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub). You do not need to install or start Appium on your machine. The hub speaks the W3C WebDriver protocol, capabilities use the `appium:` and `mozark:` prefixes, and every session appears in the portal at https://testinfra.mozark.ai, with video, screenshots and device logs. This repository holds ready-to-run Python and JavaScript samples and a guide that takes you from a new portal login to a passing first test in about 15 minutes.
+Run your Appium tests on real Android, iOS, webOS and Tizen devices hosted by Mozark. The hub *is* the Appium server: [https://appium-hub.mozark.ai/wd/hub](https://appium-hub.mozark.ai/wd/hub). You do not need to install or start Appium on your machine. The hub speaks the W3C WebDriver protocol, capabilities use the `appium:` and `mozark:` prefixes, and every session appears in the portal at https://testinfra.mozark.ai, with video, screenshots and device logs. This repository holds ready-to-run Python and JavaScript samples and a guide that takes you from a new portal login to a passing first test in about 15 minutes.
 
 ## Prerequisites
 
@@ -34,7 +34,7 @@ Run your Appium tests on real Android and iOS devices hosted by Mozark. The hub 
    ```
 
    The run ends with `PASS` and the session ID.
-6. **See your results** in the portal under **Appium Testing > Sessions**. Video, screenshots and logs appear after the session ends ([See your results](docs/getting-started.md#see-your-results)).
+6. **See your results** in the portal under **Automation > Appium Testing > View Sessions**. Screenshots are uploaded while the session runs, the video and logs after it ends ([See your results](docs/getting-started.md#see-your-results)). To capture more (performance samples, webcam, network logs), see [Session options](docs/session-options.md).
 
 ## Repo layout
 
@@ -49,6 +49,7 @@ Run your Appium tests on real Android and iOS devices hosted by Mozark. The hub 
 │   ├── test_ios_safari.py     Safari on iOS
 │   ├── test_native_app.py     your .apk or .ipa on Android or iOS
 │   ├── examples/advanced_js_and_cookies.py
+│   ├── examples/session_options_and_assets.py
 │   ├── assets/big-script.js
 │   ├── requirements.txt
 │   └── .env.example
@@ -67,11 +68,12 @@ What each sample does: [Getting started](docs/getting-started.md#what-you-get). 
 | [Getting started](docs/getting-started.md) | What you get, the samples, a first run, where results appear |
 | [Credentials and IDs](docs/credentials.md) | API key, portal token, your IDs, `.env` values, keeping the credential safe |
 | [Your workspace and devices](docs/workspace-and-devices.md) | Organization › App › Project; public and private devices |
-| [Choosing a device](docs/choosing-a-device.md) | Let the hub pick, pin a free device, restrict the pick to a set |
-| [Capabilities and your own Appium client](docs/capabilities.md) | Connecting your own client, the `?projectId` trap, organization scope, JSON capabilities |
+| [Choosing a device](docs/choosing-a-device.md) | Let the hub pick, pin a free device, restrict the pick to a set; device status; platforms |
+| [Capabilities and your own Appium client](docs/capabilities.md) | Connecting your own client, the `?projectId` trap, organization scope, JSON capabilities, capabilities Mozark sets |
 | [Apps and uploads](docs/apps-and-uploads.md) | Upload in the portal, iOS re-signing, `fileId`, managing files, upload through the API |
-| [Session limits](docs/sessions-and-limits.md) | Idle limit, `appium:newCommandTimeout`, after a session |
-| [Errors and troubleshooting](docs/errors-and-troubleshooting.md) | Session-start errors and what to do; common symptoms |
+| [Session options](docs/session-options.md) | Recording, logs, webcam, TVs, performance capture, network logs; files that are always uploaded; files after the session |
+| [Session limits](docs/sessions-and-limits.md) | Idle limit, longest session, limits on a command, parallel sessions, the device reset after a session |
+| [Errors and troubleshooting](docs/errors-and-troubleshooting.md) | Session-start and in-session errors and what to do; full slots; common symptoms |
 | [Common questions](docs/faq.md) | Listing devices, parallel runs, reusing a session |
 | [Managing users](docs/managing-users.md) | Roles, invite, change a role, remove a user |
 | [Managing API keys](docs/managing-api-keys.md) | Create, view, rotate, revoke, expiry |
@@ -81,7 +83,7 @@ Sample quick starts: [python/README.md](python/README.md), [javascript/README.md
 
 ## Support
 
-Contact Mozark support at **sahil@mozark.ai**. To help us answer quickly, include:
+Contact Mozark support at **support@mozark.ai**. To help us answer quickly, include:
 
 - the session ID (printed by the samples at the end of each run),
 - the time of the run and your time zone,

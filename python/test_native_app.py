@@ -1,6 +1,6 @@
 """Native app smoke test: upload an .apk or .ipa, start a session with it, check it opened.
 
-Needs MOZARK_APP_FILE and MOZARK_TOKEN in .env. The platform follows the file:
+Needs MOZARK_APP_FILE in .env, next to your credential. The platform follows the file:
 .apk runs on Android, .ipa on iOS. An .ipa is re-signed by Mozark after the upload;
 `upload_app` waits until it is re-signed (docs/apps-and-uploads.md). The session
 installs the app through `appium:app = mzfile://<fileId>`. The test checks that the
@@ -53,7 +53,7 @@ def main() -> None:
                 driver.quit()
             except Exception as error:  # quit can fail if the hub already ended the session
                 logger.warning("quit failed (the device is still released): %s", error)
-            logger.info("Session %s ended. Results: portal > Appium Testing > Sessions", session_id)
+            logger.info("Session %s ended. Results: portal > Automation > Appium Testing > View Sessions", session_id)
 
 
 if __name__ == "__main__":

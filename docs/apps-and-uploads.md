@@ -119,7 +119,7 @@ file_id = client.upload_app("myapp-1.4.2.ipa")  # .apk or .ipa; for an .ipa it w
 driver = client.start_session("ios", app_file_id=file_id)
 ```
 
-Or run the sample: set `MOZARK_APP_FILE` (an `.apk` or `.ipa`) and `MOZARK_TOKEN` in `python/.env`, then `python test_native_app.py`. It picks Android or iOS from the file.
+Or run the sample: set `MOZARK_APP_FILE` (an `.apk` or `.ipa`) in `python/.env` next to your credential, then `python test_native_app.py`. It picks Android or iOS from the file.
 
 The calls, if you write your own client:
 
@@ -135,14 +135,14 @@ The calls, if you write your own client:
    The answer is HTTP 201 with a JSON body that contains `"fileId": "<fileId>"`.
 2. For an `.ipa`: `GET https://api-testinfra.mozark.ai/files/<fileId>` with the same header, every 10 s, until `meta.action` is `resigned`. While it runs, `meta.action` is `resign` (queued) or `resigning`. `upload_app` gives up after 10 minutes.
 
-The file store takes the portal token only. It refuses the API key headers (`X-Username` / `X-Api-Key`) with HTTP 401.
+The file store takes the portal token (`Authorization: Bearer`) or the API key headers (`X-Username` / `X-Api-Key`). When a request carries both, the token is the one checked. `mozark_client.py` sends the token when `MOZARK_TOKEN` is set, and the API key otherwise.
 
 ## When it fails
 
 | What you see | Meaning | What to do |
 |---|---|---|
 | HTTP 400 `File with same name and path already exists.` | A file with this name is already in the project. | Rename the file (one name per build) and upload again. |
-| HTTP 401 `Authorization header is missing` | No token was sent; the API key alone is not accepted here. | Set `MOZARK_TOKEN`. |
+| HTTP 401 `Authorization header is missing` | No credential was sent. | Send the token, or the API key headers (`X-Username` + `X-Api-Key`). |
 | HTTP 401 on a token | The token has expired. | Copy a fresh one from Quick Start. |
 | `meta.action` = `resign failed - <reason>`; **Resign Failed** in File Management | The `.ipa` could not be re-signed. `upload_app` raises a `RuntimeError` with the reason. | Send the `fileId` and the reason to support ([Support](../README.md#support)). |
 | Still `resign` or `resigning` after 10 minutes | Re-signing has not finished. `upload_app` raises a `TimeoutError`. | Check the file in File Management; if it does not change, contact support with the `fileId`. |
