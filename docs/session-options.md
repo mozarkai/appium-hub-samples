@@ -36,8 +36,11 @@ In Python, `MozarkClient.start_session(..., session_options={"captureAppProfile"
 | `recordDeviceScreen` | Records the device screen for the whole session. | One video, `..._device_video.mp4` |
 | `captureDeviceScreenShots` | Takes a screenshot every 5 seconds. | Screenshots named `.jpg` (on Android, and on iOS below 17, the image inside is a PNG) |
 | `captureDeviceLogs` | Captures the device log: `logcat` on Android, the system log on iOS. | One text file, `..._device_log.txt` |
-| `captureAppProfile` | Samples device performance. | Raw sample files, see [Performance capture](#performance-capture) |
+| `captureAppProfile` | Samples device performance. Android; iOS is **in development**, see [Roadmap](roadmap.md#in-development-performance-capture-on-ios) | Raw sample files, see [Performance capture](#performance-capture) |
 | `captureNetworkLogs` | Captures the device's HTTP traffic. Only on devices set up for it. | One `..._network_log.har`, see [Network logs](#network-logs) |
+| `streamDeviceVideo` | Streams the device screen while the session runs. **In development**, see [Roadmap](roadmap.md#in-development-live-view-and-live-interact) | Live, in the browser |
+| `streamDeviceLogs` | Streams the device log while the session runs. **In development**, see [Roadmap](roadmap.md#in-development-live-view-and-live-interact) | Live, in the browser |
+| `liveInteractions` | Lets a person tap, swipe and type on the device while the session runs. **In development**, see [Roadmap](roadmap.md#in-development-live-view-and-live-interact) | Live, in the browser |
 
 The samples turn on `recordDeviceScreen`, `captureDeviceScreenShots` and `captureDeviceLogs`.
 
@@ -77,7 +80,7 @@ The hub runs Appium sessions on **Android, iOS, webOS (LG) and Tizen (Samsung)**
 | Samsung Tizen | `tizen` | `TizenTV` | `TizenTV` | `appium:appPackage`: the ID of an app on the TV |
 
 - **Always name the app.** A TV session must say which app to open, with the app capability in the table above.
-- **Phone options do nothing on a TV.** Screen recording, screenshots, device logs, network logs and performance capture are skipped for a TV session. The session still starts.
+- **Phone options do nothing on a TV.** Screen recording, screenshots, device logs, network logs, performance capture and the live view options are skipped for a TV session. The session still starts.
 - **A TV is seen through its webcam.** Use the webcam options above, on a TV that has a webcam.
 - **Tizen refuses Appium screenshots by default.** `get_screenshot_as_png()`, element screenshots and page-to-PDF calls answer with an error on a Tizen TV, because a screenshot can freeze the TV's connection and end the session. Use `captureWebcamScreenShots`, or `enableWebcamScreenshotServer` to ask for a picture at any moment ([A webcam picture on request](#a-webcam-picture-on-request-tvs)). webOS TVs do not refuse screenshots; page-to-PDF is not available on webOS (404 `unknown command`).
 
@@ -88,7 +91,7 @@ Count on a session's files only **after the session has ended**, that is after `
 | File | Uploaded |
 |---|---|
 | Screenshots | One by one, while the session runs |
-| Recording, device log, network log, iOS performance files | When the session ends |
+| Recording, device log, network log | When the session ends |
 | Android performance samples | By a background pass, within about 15 minutes of the session's end |
 
 - **Allow some time.** A long recording takes longer to upload than a log file, and the Android performance samples can take up to about 15 minutes after the session ends. A list made right after `quit()` can be empty or partial; ask again later.
@@ -158,20 +161,13 @@ Things to know when you read them:
 
 ### iOS
 
-| File name ends with | What it holds |
-|---|---|
-| `_pcap_capture.pcap` | A packet capture of the device's network traffic, in the classic libpcap format. It holds the first 10,000 packets of the session. |
-| `_graphic_frames.txt` | Graphics samples from the device, one per line. **Only on iOS versions below 17**; on iOS 17 and later this file is not produced. |
-| `_csv_capture.csv` | A CSV file that also arrives for iOS sessions. Its columns are not described here. |
-
-CPU, memory and battery are not sampled on iOS.
+Performance capture on iOS is **in development** ([Roadmap](roadmap.md#in-development-performance-capture-on-ios)). Files an iOS session uploads today are not described here.
 
 ### Tools that read these files
 
 | File | Tool |
 |---|---|
 | Android samples | The format of each command is described in Android's [`dumpsys` reference](https://developer.android.com/tools/dumpsys) and [Inspect GPU rendering](https://developer.android.com/topic/performance/rendering/inspect-gpu-rendering). They are plain text: split on the `--->> dateTime:` lines and parse each block. |
-| `.pcap` | [Wireshark](https://www.wireshark.org/) and its command line [`tshark`](https://www.wireshark.org/docs/man-pages/tshark.html); in Python, [Scapy](https://scapy.net/) or [pyshark](https://github.com/KimiNewt/pyshark). |
 | `.har` | The [HAR 1.2 format](https://webperfwg.org/specs/HAR/Overview.html); the Network panel of [Chrome DevTools](https://developer.chrome.com/docs/devtools/network/reference) imports it; in Python, [haralyzer](https://github.com/haralyzer/haralyzer). |
 
 These are independent projects, not part of Mozark.

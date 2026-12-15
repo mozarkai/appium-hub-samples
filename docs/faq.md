@@ -13,11 +13,14 @@ Use the filters in `mozark:options.device` (`brand`, `modelName`, `osVersion`, .
 **How do I run tests in parallel?**
 Pin each worker to a different device: fetch the free devices before the run and give each worker one device ID in `mozark:options.device.deviceIds`. Run no more workers than the parallel sessions your plan allows: a start over the limit is refused with a 409 `Failed to start session`, and another device does not help ([When the plan limit refuses a start](errors-and-troubleshooting.md#when-the-plan-limit-refuses-a-start)).
 
+**Can I watch the device while my test runs?**
+Live view and live interact on phones are in development. Contact Mozark support to try them ([Roadmap](roadmap.md#in-development-live-view-and-live-interact)).
+
 **Can I use one session for several test cases?**
 Yes, as long as you have not called `quit()` and the session is not idle for longer than your idle limit ([Idle limit](sessions-and-limits.md#idle-limit)).
 
 **Can I measure performance?**
-Yes. Send `captureAppProfile: true` and read the sample files after the session ([Performance capture](session-options.md#performance-capture)).
+On Android, yes. Send `captureAppProfile: true` and read the sample files after the session ([Performance capture](session-options.md#performance-capture)). On iOS it is in development ([Roadmap](roadmap.md#in-development-performance-capture-on-ios)).
 
 **Why are my session's files not there yet?**
 They are uploaded after the session ends. Ask again a little later; the Android performance files can take up to about 15 minutes ([Files arrive after the session](session-options.md#files-arrive-after-the-session)).
